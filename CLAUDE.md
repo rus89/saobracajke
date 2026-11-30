@@ -16,6 +16,11 @@ flutter build appbundle --release  # Release build (see /release skill for full 
 
 A pre-commit hook (`.git/hooks/pre-commit`) runs `flutter analyze` and `flutter test` automatically — fix locally before committing; don't skip with `--no-verify`.
 
+## Git completion
+
+- Commit finished work on its task branch, merge it into `main`, and verify the result on a freshly fetched `origin/main`.
+- Switch back to `main` and delete finished branches locally and from `origin` after verifying their work is on `main`. Leave `main` as the only local and remote branch once all work is merged.
+
 ## Architecture
 
 Clean Architecture with three layers:

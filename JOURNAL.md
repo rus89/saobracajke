@@ -141,3 +141,11 @@ AAB built by Milan at 12:32 and submitted for review the same day.
   lack coordinates and remain in the total.
 - Verified weighted coverage and pin details against the bundled database on an
   Android emulator, using the 33,415 records for 2025 and a Belgrade viewport.
+
+### 2026-11-30 — Restore the basemap
+
+- CARTO returned HTTP 200 with an API-key watermark image. A tile request can
+  succeed and still fail to display geographic features. Verify rendered roads
+  and labels on device in addition to the accident count.
+- The map uses standard OpenStreetMap tiles with visible attribution, the app's
+  User-Agent, and flutter_map's HTTP cache. Tile loading runs only on the map tab.

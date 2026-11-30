@@ -24,6 +24,41 @@ void main() {
     _prefs = await SharedPreferences.getInstance();
   });
 
+  testWidgets('uses keyless OpenStreetMap tiles and visible attribution', (
+    tester,
+  ) async {
+    await _pumpMap(tester, _FakeMapRepository(clusters: []));
+
+    final tiles = tester.widget<TileLayer>(find.byType(TileLayer));
+    expect(tiles.urlTemplate, 'https://tile.openstreetmap.org/{z}/{x}/{y}.png');
+    expect(find.text('OpenStreetMap contributors'), findsOneWidget);
+  });
+
+  testWidgets('does not mount basemap tiles while the map tab is hidden', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          repositoryProvider.overrideWithValue(
+            _FakeMapRepository(clusters: []),
+          ),
+          sharedPreferencesProvider.overrideWithValue(_prefs),
+        ],
+        child: MaterialApp(
+          home: MapScreen(
+            showBasemap: false,
+            tileProvider: _BlankTileProvider(),
+          ),
+        ),
+      ),
+    );
+    await _waitForAccidentsToSettle(tester);
+
+    expect(find.byType(FlutterMap), findsOneWidget);
+    expect(find.byType(TileLayer), findsNothing);
+  });
+
   testWidgets('shows plotted records out of the filtered year total', (
     tester,
   ) async {

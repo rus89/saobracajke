@@ -33,7 +33,7 @@ class _MainScaffoldState extends ConsumerState<MainScaffold> {
           index: _currentIndex,
           children: [
             const HomeScreen(),
-            const MapScreen(),
+            MapScreen(showBasemap: _currentIndex == 1),
             AboutScreen(datasetInfo: datasetInfo),
           ],
         ),

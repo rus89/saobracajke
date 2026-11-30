@@ -20,9 +20,12 @@ import 'package:saobracajke/presentation/ui/widgets/map/accident_detail_sheet.da
 import 'package:saobracajke/presentation/ui/widgets/map/glassy_fab.dart';
 import 'package:saobracajke/presentation/ui/widgets/map/map_legend.dart';
 import 'package:saobracajke/presentation/ui/widgets/year_department_filter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class MapScreen extends ConsumerStatefulWidget {
-  const MapScreen({super.key, this.tileProvider});
+  const MapScreen({super.key, this.tileProvider, this.showBasemap = true});
+
+  final bool showBasemap;
 
   @visibleForTesting
   final TileProvider? tileProvider;
@@ -152,25 +155,25 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                 onMapEvent: _onMapEvent,
               ),
               children: [
-                TileLayer(
-                  tileProvider: widget.tileProvider,
-                  urlTemplate:
-                      'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-                  subdomains: const ['a', 'b', 'c', 'd'],
-                  userAgentPackageName: 'com.serbiaOpenData.saobracajke',
-                  retinaMode: RetinaMode.isHighDensity(context),
-                  maxZoom: 20,
-                ),
+                if (widget.showBasemap)
+                  TileLayer(
+                    tileProvider: widget.tileProvider,
+                    urlTemplate:
+                        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                    userAgentPackageName: 'com.serbiaOpenData.saobracajke',
+                    panBuffer: 0,
+                  ),
                 MarkerLayer(markers: markers, rotate: true),
-                RichAttributionWidget(
-                  attributions: [
-                    TextSourceAttribution(
-                      'OpenStreetMap contributors',
-                      onTap: () {},
+                if (widget.showBasemap)
+                  SimpleAttributionWidget(
+                    alignment: Alignment.bottomLeft,
+                    source: const Text('OpenStreetMap contributors'),
+                    onTap: () => unawaited(
+                      launchUrl(
+                        Uri.https('www.openstreetmap.org', '/copyright'),
+                      ),
                     ),
-                    TextSourceAttribution('CARTO', onTap: () {}),
-                  ],
-                ),
+                  ),
               ],
             ),
           Positioned(

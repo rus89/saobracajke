@@ -114,7 +114,7 @@ void main() {
     //    behind @visibleForTesting) rather than tapping clusters — at
     //    zoom ≥ 16 clustering is disabled so markers are individually
     //    tappable, and centring on Belgrade's Trg Republike at zoom 16
-    //    keeps streets visible on the Carto dark basemap.
+    //    keeps streets visible on the OpenStreetMap basemap.
     final controller = MapScreen.testMapController;
     if (controller == null) {
       fail('MapScreen.testMapController was not registered.');

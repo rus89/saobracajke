@@ -37,21 +37,23 @@ class SectionTwoCharts extends StatelessWidget {
     return Semantics(
       label:
           'Charts: monthly accidents, accidents by type per month, top police stations',
-      child: Column(
-        children: [
-          _buildMonthlyChart(context),
-          const SizedBox(height: AppSpacing.xxl),
-          _buildTypeMonthlyChart(context),
-          const SizedBox(height: AppSpacing.xxl),
-          if (stationAccidents.isNotEmpty) _buildStationChart(context),
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) => Column(
+          children: [
+            _buildMonthlyChart(context, constraints.maxWidth),
+            const SizedBox(height: AppSpacing.xxl),
+            _buildTypeMonthlyChart(context, constraints.maxWidth),
+            const SizedBox(height: AppSpacing.xxl),
+            if (stationAccidents.isNotEmpty)
+              _buildStationChart(context, constraints.maxWidth),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildMonthlyChart(BuildContext context) {
+  Widget _buildMonthlyChart(BuildContext context, double width) {
     final theme = Theme.of(context);
-    final width = MediaQuery.sizeOf(context).width;
     final narrow = width < 400;
     final chartHeight = narrow ? 220.0 : 300.0;
     final spots = <FlSpot>[];
@@ -78,55 +80,15 @@ class SectionTwoCharts extends StatelessWidget {
                 gridData: FlGridData(
                   show: true,
                   drawVerticalLine: false,
-                  getDrawingHorizontalLine: (_) =>
-                      const FlLine(color: AppTheme.outlineVariant, strokeWidth: 1),
+                  getDrawingHorizontalLine: (_) => const FlLine(
+                    color: AppTheme.outlineVariant,
+                    strokeWidth: 1,
+                  ),
                 ),
-                titlesData: FlTitlesData(
-                  rightTitles: AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  topTitles: AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  bottomTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      interval: 1,
-                      reservedSize: 30,
-                      getTitlesWidget: (value, meta) {
-                        final month = value.round();
-                        if (value != month.toDouble()) {
-                          return const SizedBox.shrink();
-                        }
-                        if (month < 1 || month > 12) {
-                          return const SizedBox.shrink();
-                        }
-                        return Padding(
-                          padding: const EdgeInsets.only(top: 8.0),
-                          child: Text(
-                            _monthAbbreviations[month - 1],
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: AppTheme.textMuted,
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                  leftTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      reservedSize: 40,
-                      getTitlesWidget: (value, meta) {
-                        return Text(
-                          value.toInt().toString(),
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: AppTheme.textMuted,
-                          ),
-                        );
-                      },
-                    ),
-                  ),
+                titlesData: _monthlyTitles(
+                  context,
+                  width,
+                  monthlyAccidents.values,
                 ),
                 borderData: FlBorderData(
                   show: true,
@@ -163,9 +125,8 @@ class SectionTwoCharts extends StatelessWidget {
     );
   }
 
-  Widget _buildTypeMonthlyChart(BuildContext context) {
+  Widget _buildTypeMonthlyChart(BuildContext context, double width) {
     final theme = Theme.of(context);
-    final width = MediaQuery.sizeOf(context).width;
     final narrow = width < 400;
     final chartHeight = narrow ? 220.0 : 300.0;
     final colors = [
@@ -227,55 +188,15 @@ class SectionTwoCharts extends StatelessWidget {
                 gridData: FlGridData(
                   show: true,
                   drawVerticalLine: false,
-                  getDrawingHorizontalLine: (_) =>
-                      const FlLine(color: AppTheme.outlineVariant, strokeWidth: 1),
+                  getDrawingHorizontalLine: (_) => const FlLine(
+                    color: AppTheme.outlineVariant,
+                    strokeWidth: 1,
+                  ),
                 ),
-                titlesData: FlTitlesData(
-                  rightTitles: AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  topTitles: AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  bottomTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      interval: 1,
-                      reservedSize: 30,
-                      getTitlesWidget: (value, meta) {
-                        final month = value.round();
-                        if (value != month.toDouble()) {
-                          return const SizedBox.shrink();
-                        }
-                        if (month < 1 || month > 12) {
-                          return const SizedBox.shrink();
-                        }
-                        return Padding(
-                          padding: const EdgeInsets.only(top: 8.0),
-                          child: Text(
-                            _monthAbbreviations[month - 1],
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: AppTheme.textMuted,
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                  leftTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      reservedSize: 40,
-                      getTitlesWidget: (value, meta) {
-                        return Text(
-                          value.toInt().toString(),
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: AppTheme.textMuted,
-                          ),
-                        );
-                      },
-                    ),
-                  ),
+                titlesData: _monthlyTitles(
+                  context,
+                  width,
+                  typeMonthlyAccidents.values.expand((months) => months.values),
                 ),
                 borderData: FlBorderData(
                   show: true,
@@ -288,6 +209,7 @@ class SectionTwoCharts extends StatelessWidget {
           const SizedBox(height: AppSpacing.lg),
           Wrap(
             spacing: AppSpacing.lg,
+            runSpacing: AppSpacing.sm,
             children: typeMonthlyAccidents.keys.toList().asMap().entries.map((
               entry,
             ) {
@@ -303,7 +225,9 @@ class SectionTwoCharts extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: AppSpacing.sm),
-                  Text(entry.value, style: theme.textTheme.bodyMedium),
+                  Flexible(
+                    child: Text(entry.value, style: theme.textTheme.bodyMedium),
+                  ),
                 ],
               );
             }).toList(),
@@ -313,16 +237,23 @@ class SectionTwoCharts extends StatelessWidget {
     );
   }
 
-  Widget _buildStationChart(BuildContext context) {
+  Widget _buildStationChart(BuildContext context, double width) {
     final theme = Theme.of(context);
-    final width = MediaQuery.sizeOf(context).width;
     final narrow = width < 400;
-    final chartHeight = narrow ? 280.0 : 400.0;
-    final bottomReserved = narrow ? 56.0 : 80.0;
+    final bottomReserved = 160.0;
+    final chartHeight = (narrow ? 240.0 : 300.0) + bottomReserved;
     final barWidth = narrow ? 12.0 : 20.0;
     final sortedStations = stationAccidents.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
     final topStations = sortedStations.take(10).toList();
+    final leftReserved = _countAxisWidth(context, stationAccidents.values);
+    final labelHeight = _axisLabelSize(context, 'Ag').height;
+    final minWidth =
+        topStations.length * (labelHeight + AppSpacing.md) + leftReserved;
+    final chartWidth = (width - AppSpacing.lg * 2 - 2).clamp(
+      minWidth,
+      double.infinity,
+    );
 
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
@@ -339,89 +270,185 @@ class SectionTwoCharts extends StatelessWidget {
             style: theme.textTheme.titleMedium,
           ),
           const SizedBox(height: AppSpacing.lg),
-          SizedBox(
-            height: chartHeight,
-            child: BarChart(
-              BarChartData(
-                gridData: FlGridData(
-                  show: true,
-                  drawVerticalLine: false,
-                  getDrawingHorizontalLine: (_) =>
-                      const FlLine(color: AppTheme.outlineVariant, strokeWidth: 1),
-                ),
-                titlesData: FlTitlesData(
-                  rightTitles: AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: SizedBox(
+              width: chartWidth,
+              height: chartHeight,
+              child: BarChart(
+                BarChartData(
+                  gridData: FlGridData(
+                    show: true,
+                    drawVerticalLine: false,
+                    getDrawingHorizontalLine: (_) => const FlLine(
+                      color: AppTheme.outlineVariant,
+                      strokeWidth: 1,
+                    ),
                   ),
-                  topTitles: AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  bottomTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      reservedSize: bottomReserved,
-                      getTitlesWidget: (value, meta) {
-                        final index = value.toInt();
-                        if (index >= 0 && index < topStations.length) {
-                          return Padding(
-                            padding: const EdgeInsets.only(top: 8.0),
-                            child: RotatedBox(
-                              quarterTurns: -1,
-                              child: Text(
-                                topStations[index].key,
-                                style: theme.textTheme.labelSmall?.copyWith(
-                                  color: AppTheme.textMuted,
+                  titlesData: FlTitlesData(
+                    rightTitles: AxisTitles(
+                      sideTitles: SideTitles(showTitles: false),
+                    ),
+                    topTitles: AxisTitles(
+                      sideTitles: SideTitles(showTitles: false),
+                    ),
+                    bottomTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        reservedSize: bottomReserved,
+                        getTitlesWidget: (value, meta) {
+                          final index = value.toInt();
+                          if (index >= 0 && index < topStations.length) {
+                            return Padding(
+                              padding: const EdgeInsets.only(top: 8.0),
+                              child: Tooltip(
+                                message: topStations[index].key,
+                                child: RotatedBox(
+                                  quarterTurns: -1,
+                                  child: SizedBox(
+                                    width: bottomReserved - 8,
+                                    child: Text(
+                                      topStations[index].key,
+                                      style: theme.textTheme.labelSmall
+                                          ?.copyWith(color: AppTheme.textMuted),
+                                      overflow: TextOverflow.ellipsis,
+                                      maxLines: 1,
+                                    ),
+                                  ),
                                 ),
-                                overflow: TextOverflow.ellipsis,
-                                maxLines: 1,
                               ),
-                            ),
-                          );
-                        }
-                        return const SizedBox.shrink();
-                      },
-                    ),
-                  ),
-                  leftTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      reservedSize: 40,
-                      getTitlesWidget: (value, meta) {
-                        return Text(
-                          value.toInt().toString(),
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: AppTheme.textMuted,
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ),
-                borderData: FlBorderData(
-                  show: true,
-                  border: Border.all(color: AppTheme.outlineVariant),
-                ),
-                barGroups: topStations.asMap().entries.map((entry) {
-                  return BarChartGroupData(
-                    x: entry.key,
-                    barRods: [
-                      BarChartRodData(
-                        toY: entry.value.value.toDouble(),
-                        color: AppTheme.primary,
-                        width: barWidth,
-                        borderRadius: const BorderRadius.only(
-                          topLeft: Radius.circular(AppSpacing.radiusSm),
-                          topRight: Radius.circular(AppSpacing.radiusSm),
-                        ),
+                            );
+                          }
+                          return const SizedBox.shrink();
+                        },
                       ),
-                    ],
-                  );
-                }).toList(),
+                    ),
+                    leftTitles: AxisTitles(
+                      sideTitles: _countTitles(context, leftReserved),
+                    ),
+                  ),
+                  borderData: FlBorderData(
+                    show: true,
+                    border: Border.all(color: AppTheme.outlineVariant),
+                  ),
+                  barGroups: topStations.asMap().entries.map((entry) {
+                    return BarChartGroupData(
+                      x: entry.key,
+                      barRods: [
+                        BarChartRodData(
+                          toY: entry.value.value.toDouble(),
+                          color: AppTheme.primary,
+                          width: barWidth,
+                          borderRadius: const BorderRadius.only(
+                            topLeft: Radius.circular(AppSpacing.radiusSm),
+                            topRight: Radius.circular(AppSpacing.radiusSm),
+                          ),
+                        ),
+                      ],
+                    );
+                  }).toList(),
+                ),
               ),
             ),
           ),
         ],
       ),
+    );
+  }
+
+  Size _axisLabelSize(BuildContext context, String text) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: Theme.of(context).textTheme.labelSmall),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final size = painter.size;
+    painter.dispose();
+    return size;
+  }
+
+  double _countAxisWidth(BuildContext context, Iterable<int> counts) {
+    final maximum = counts.fold(0, (max, count) => count > max ? count : max);
+    final digits = (maximum * 1.25).ceil().toString().length;
+    return _axisLabelSize(context, '9' * digits).width + AppSpacing.sm;
+  }
+
+  SideTitles _countTitles(BuildContext context, double reservedSize) {
+    final style = Theme.of(
+      context,
+    ).textTheme.labelSmall?.copyWith(color: AppTheme.textMuted);
+    final labelHeight = _axisLabelSize(context, 'Ag').height;
+    return SideTitles(
+      showTitles: true,
+      minIncluded: false,
+      maxIncluded: false,
+      reservedSize: reservedSize,
+      getTitlesWidget: (value, meta) {
+        final range = meta.max - meta.min;
+        final tickSpacing = range > 0
+            ? meta.appliedInterval * meta.parentAxisSize / range
+            : meta.parentAxisSize;
+        final interval =
+            ((labelHeight + AppSpacing.sm) /
+                    tickSpacing.clamp(1, double.infinity))
+                .ceil()
+                .clamp(1, 1000);
+        if ((value / meta.appliedInterval).round() % interval != 0) {
+          return const SizedBox.shrink();
+        }
+        return Text(value.toInt().toString(), style: style);
+      },
+    );
+  }
+
+  FlTitlesData _monthlyTitles(
+    BuildContext context,
+    double width,
+    Iterable<int> counts,
+  ) {
+    final style = Theme.of(
+      context,
+    ).textTheme.labelSmall?.copyWith(color: AppTheme.textMuted);
+    final leftReserved = _countAxisWidth(context, counts);
+    final labelWidth = _monthAbbreviations
+        .map((month) => _axisLabelSize(context, month).width)
+        .reduce((a, b) => a > b ? a : b);
+    final plotWidth = width - AppSpacing.lg * 2 - 2 - leftReserved;
+    final interval =
+        ((labelWidth * 1.5 + AppSpacing.sm) *
+                11 /
+                plotWidth.clamp(1, double.infinity))
+            .ceil()
+            .clamp(1, 12);
+    return FlTitlesData(
+      rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+      topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+      bottomTitles: AxisTitles(
+        sideTitles: SideTitles(
+          showTitles: true,
+          interval: 1,
+          reservedSize: _axisLabelSize(context, 'Ag').height + AppSpacing.lg,
+          getTitlesWidget: (value, meta) {
+            final month = value.round();
+            if (value != month.toDouble() ||
+                month < 1 ||
+                month > 12 ||
+                (month != 12 &&
+                    ((month - 1) % interval != 0 || month > 12 - interval))) {
+              return const SizedBox.shrink();
+            }
+            return SideTitleWidget(
+              meta: meta,
+              fitInside: SideTitleFitInsideData.fromTitleMeta(
+                meta,
+                distanceFromEdge: 0,
+              ),
+              child: Text(_monthAbbreviations[month - 1], style: style),
+            );
+          },
+        ),
+      ),
+      leftTitles: AxisTitles(sideTitles: _countTitles(context, leftReserved)),
     );
   }
 }

@@ -149,3 +149,13 @@ AAB built by Milan at 12:32 and submitted for review the same day.
   and labels on device in addition to the accident count.
 - The map uses standard OpenStreetMap tiles with visible attribution, the app's
   User-Agent, and flutter_map's HTTP cache. Tile loading runs only on the map tab.
+
+### 2026-11-30 — Responsive Home cards
+
+- Home centers its content at up to 1,000 logical pixels. Metric cards use
+  full-width rows for compact screens and equal columns when space and type
+  size allow. Badges, headings, and the partial-year selector can grow with text.
+- Charts use card constraints. Axis labels thin as space decreases, legends
+  wrap, and temporal pies fit inside their chart boxes.
+- Visually checked at 320dp on `myEmu` and 1280dp on the landscape tablet. The
+  widget matrix covers five widths at normal and 2× text size.

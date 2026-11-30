@@ -2,16 +2,19 @@
 // ABOUTME: Tests loading, error, data states, filter presence, and section content rendering.
 import 'dart:async';
 
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:saobracajke/core/di/repository_providers.dart';
+import 'package:saobracajke/core/theme/app_theme.dart';
 import 'package:saobracajke/domain/accident_types.dart';
 import 'package:saobracajke/domain/models/accident_map_cluster.dart';
 import 'package:saobracajke/domain/models/accident_model.dart';
 import 'package:saobracajke/domain/models/dataset_info.dart';
 import 'package:saobracajke/domain/repositories/traffic_repository.dart';
 import 'package:saobracajke/presentation/ui/screens/home_screen.dart';
+import 'package:saobracajke/presentation/ui/widgets/dashboard/section_one_header.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 late SharedPreferences _prefs;
@@ -391,6 +394,166 @@ void main() {
       // Time-of-day count unique to this section
       expect(find.text('500 nesreća'), findsOneWidget);
     });
+  });
+
+  group('HomeScreen responsive dark layout', () {
+    for (final size in <Size>[
+      const Size(320, 740),
+      const Size(392, 852),
+      const Size(411, 891),
+      const Size(600, 960),
+      const Size(1280, 720),
+    ]) {
+      for (final textScale in <double>[1, 2]) {
+        testWidgets(
+          '${size.width.toInt()} wide at ${textScale}x text fits and aligns metrics',
+          (tester) async {
+            tester.view.devicePixelRatio = 1;
+            tester.view.physicalSize = size;
+            addTearDown(tester.view.resetPhysicalSize);
+            addTearDown(tester.view.resetDevicePixelRatio);
+            await _prefs.setInt('dashboard_selected_year', 2026);
+            await tester.pumpWidget(
+              ProviderScope(
+                overrides: [
+                  repositoryProvider.overrideWithValue(_ResponsiveRepo()),
+                  sharedPreferencesProvider.overrideWithValue(_prefs),
+                ],
+                child: MaterialApp(
+                  theme: AppTheme.dark,
+                  builder: (context, child) => MediaQuery(
+                    data: MediaQuery.of(
+                      context,
+                    ).copyWith(textScaler: TextScaler.linear(textScale)),
+                    child: child!,
+                  ),
+                  home: const HomeScreen(),
+                ),
+              ),
+            );
+            await _waitForSettle(tester);
+
+            expect(tester.takeException(), isNull);
+            expect(find.text('Pregled'), findsOneWidget);
+            expect(
+              find.text('Saobraćajne nezgode · 2026 (do 31.10.)'),
+              findsOneWidget,
+            );
+            expect(find.text('KLJUČNI POKAZATELJI'), findsOneWidget);
+            expect(find.text('vs jan–okt 2025'), findsOneWidget);
+            expect(find.text('33,415'), findsOneWidget);
+
+            final header = tester.getRect(find.byType(SectionOneHeader));
+            expect(header.left, greaterThanOrEqualTo(0));
+            expect(header.right, lessThanOrEqualTo(size.width));
+            expect(header.width, lessThanOrEqualTo(1000));
+            expect(header.center.dx, closeTo(size.width / 2, 1));
+
+            const labels = ['POVREĐENI', 'POGINULI', 'MAT. ŠTETA'];
+            const counts = ['12,345', '567', '20,503'];
+            const icons = [
+              Icons.personal_injury,
+              Icons.heart_broken,
+              Icons.build,
+            ];
+            final cards = [
+              for (final label in labels) tester.getRect(_metricCard(label)),
+            ];
+            final stacked = cards[1].top > cards[0].bottom;
+            if (size.width < 520) {
+              expect(stacked, isTrue);
+            } else if (textScale == 1) {
+              expect(stacked, isFalse);
+            }
+            for (var i = 0; i < cards.length; i++) {
+              final card = cards[i];
+              expect(card.width, closeTo(cards.first.width, 1));
+              expect(card.left, greaterThanOrEqualTo(header.left));
+              expect(card.right, lessThanOrEqualTo(header.right));
+              final count = tester.getRect(find.text(counts[i]));
+              final label = tester.getRect(find.text(labels[i]));
+              expect(card.contains(count.topLeft), isTrue);
+              expect(card.contains(count.bottomRight), isTrue);
+              expect(card.contains(label.topLeft), isTrue);
+              expect(card.contains(label.bottomRight), isTrue);
+              if (stacked) {
+                expect(card.left, closeTo(header.left, 1));
+                expect(card.right, closeTo(header.right, 1));
+                if (i > 0) {
+                  expect(card.top, greaterThan(cards[i - 1].bottom));
+                }
+                final icon = tester.getRect(find.byIcon(icons[i]));
+                expect(label.left, greaterThan(icon.right));
+                if (textScale == 1) {
+                  expect(count.left, closeTo(label.left, 1));
+                }
+              } else {
+                expect(card.height, closeTo(cards.first.height, 1));
+                expect(card.top, closeTo(cards.first.top, 1));
+                expect(card.bottom, closeTo(cards.first.bottom, 1));
+                if (i > 0) {
+                  expect(card.left, greaterThan(cards[i - 1].right));
+                }
+              }
+            }
+
+            for (final pie in tester.widgetList<PieChart>(
+              find.byType(PieChart),
+            )) {
+              final viewport = tester.getSize(find.byWidget(pie));
+              expect(pie.data.sections, isNotEmpty);
+              for (final section in pie.data.sections) {
+                expect(
+                  section.radius * 2,
+                  lessThanOrEqualTo(viewport.shortestSide),
+                );
+              }
+            }
+            const monthLabels = {
+              'Jan',
+              'Feb',
+              'Mar',
+              'Apr',
+              'Maj',
+              'Jun',
+              'Jul',
+              'Avg',
+              'Sep',
+              'Okt',
+              'Nov',
+              'Dec',
+            };
+            for (final chart in find.byType(LineChart).evaluate()) {
+              final labels = find.descendant(
+                of: find.byWidget(chart.widget),
+                matching: find.byWidgetPredicate(
+                  (widget) =>
+                      widget is Text && monthLabels.contains(widget.data),
+                ),
+              );
+              final bounds = [
+                for (final label in labels.evaluate())
+                  tester.getRect(find.byWidget(label.widget)),
+              ]..sort((a, b) => a.left.compareTo(b.left));
+              expect(bounds.length, greaterThanOrEqualTo(2));
+              for (var i = 1; i < bounds.length; i++) {
+                expect(
+                  bounds[i].left,
+                  greaterThanOrEqualTo(bounds[i - 1].right),
+                );
+              }
+            }
+
+            await tester.drag(
+              find.byType(SingleChildScrollView).first,
+              const Offset(0, -10000),
+            );
+            await tester.pumpAndSettle();
+            expect(tester.takeException(), isNull);
+          },
+        );
+      }
+    }
   });
 
   group('HomeScreen partial year coverage', () {
@@ -795,4 +958,34 @@ class _PartialYearRepo extends _FakeRepo {
   Future<int> getTotalAccidentsForYear(int year, {String? department}) async {
     return year == 2026 ? 1000 : 1200;
   }
+}
+
+Finder _metricCard(String label) => find
+    .ancestor(
+      of: find.text(label),
+      matching: find.byWidgetPredicate((widget) {
+        if (widget is! Container) return false;
+        final decoration = widget.decoration;
+        return decoration is BoxDecoration &&
+            decoration.color == AppTheme.surface &&
+            decoration.border != null;
+      }),
+    )
+    .first;
+
+/// Uses a partial year with realistic counts wide enough to exercise card layout.
+class _ResponsiveRepo extends _PartialYearRepo {
+  @override
+  Future<int> getTotalAccidentsForYear(int year, {String? department}) async =>
+      year == 2026 ? 33415 : 34720;
+
+  @override
+  Future<Map<String, int>> getAccidentTypeCountsForYear(
+    int year, {
+    String? department,
+  }) async => {
+    AccidentTypes.injuries: 12345,
+    AccidentTypes.fatalities: 567,
+    AccidentTypes.materialDamage: 20503,
+  };
 }

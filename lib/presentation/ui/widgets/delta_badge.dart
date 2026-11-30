@@ -55,27 +55,34 @@ class DeltaBadge extends StatelessWidget {
           color: bg,
           borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
+        child: Wrap(
+          spacing: AppSpacing.xs,
+          runSpacing: AppSpacing.xs,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            if (showArrow && arrow != null) ...[
-              Icon(arrow, size: 14, color: color),
-              const SizedBox(width: AppSpacing.xs),
-            ],
-            Text(
-              '$sign$delta',
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: color,
-                fontWeight: FontWeight.w700,
-              ),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (showArrow && arrow != null) ...[
+                  Icon(arrow, size: 14, color: color),
+                  const SizedBox(width: AppSpacing.xs),
+                ],
+                Flexible(
+                  child: Text(
+                    '$sign$delta',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: color,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
             ),
-            if (trailing != null) ...[
-              const SizedBox(width: AppSpacing.xs),
+            if (trailing case final period?)
               Text(
-                trailing!,
+                period,
                 style: theme.textTheme.labelSmall?.copyWith(color: color),
               ),
-            ],
           ],
         ),
       ),

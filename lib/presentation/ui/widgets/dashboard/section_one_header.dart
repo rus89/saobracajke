@@ -1,5 +1,5 @@
 // ABOUTME: Dashboard section 1 body: hero KPI card plus mini stats for injuries/fatalities/material damage.
-// ABOUTME: Consumes DeltaBadge for year-over-year indicators and shows three-column grid of metrics.
+// ABOUTME: Arranges metrics to fit the available width and text size.
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:saobracajke/core/theme/app_spacing.dart';
@@ -43,6 +43,7 @@ class SectionOneHeader extends StatelessWidget {
       label:
           'Key metrics: $totalAccidents total accidents, trend $delta vs last year. Injuries: $injuries, Fatalities: $fatalities, Material damage: $materialDamageAccidents',
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _HeroCard(
             total: totalAccidents,
@@ -50,7 +51,7 @@ class SectionOneHeader extends StatelessWidget {
             comparisonLabel: comparisonLabel,
             comparisonTrailing: heroTrailing,
           ),
-          const SizedBox(height: AppSpacing.lg),
+          const SizedBox(height: AppSpacing.sm),
           _MiniGrid(
             injuries: injuries,
             injuriesDelta: injuriesDelta,
@@ -91,6 +92,7 @@ class _HeroCard extends StatelessWidget {
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Container(
             height: 3,
@@ -101,17 +103,24 @@ class _HeroCard extends StatelessWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.all(AppSpacing.xxl),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.xl,
+              vertical: AppSpacing.lg,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('UKUPNO NESREĆA', style: theme.textTheme.labelSmall),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  NumberFormat('#,###').format(total),
-                  style: theme.textTheme.displayLarge,
+                const SizedBox(height: AppSpacing.xs),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    NumberFormat('#,###').format(total),
+                    style: theme.textTheme.displayLarge,
+                  ),
                 ),
-                const SizedBox(height: AppSpacing.md),
+                const SizedBox(height: AppSpacing.sm),
                 DeltaBadge(
                   delta: delta,
                   trailing: comparisonTrailing,
@@ -148,9 +157,14 @@ class _MiniGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final narrow = constraints.maxWidth < 360;
+        final minColumnWidth = 2 * AppSpacing.md + 136 * textScale;
+        final showColumns =
+            constraints.maxWidth >= 3 * minColumnWidth + 2 * AppSpacing.md;
+        final compact =
+            !showColumns && constraints.maxWidth >= 90 + 170 * textScale;
         final cards = [
           _MiniStat(
             label: 'POVREĐENI',
@@ -159,6 +173,7 @@ class _MiniGrid extends StatelessWidget {
             color: AppTheme.semanticInjuries,
             icon: Icons.personal_injury,
             comparisonLabel: comparisonLabel,
+            compact: compact,
           ),
           _MiniStat(
             label: 'POGINULI',
@@ -167,6 +182,7 @@ class _MiniGrid extends StatelessWidget {
             color: AppTheme.semanticFatalities,
             icon: Icons.heart_broken,
             comparisonLabel: comparisonLabel,
+            compact: compact,
           ),
           _MiniStat(
             label: 'MAT. ŠTETA',
@@ -175,10 +191,12 @@ class _MiniGrid extends StatelessWidget {
             color: AppTheme.semanticMaterialDamage,
             icon: Icons.build,
             comparisonLabel: comparisonLabel,
+            compact: compact,
           ),
         ];
-        if (narrow) {
+        if (!showColumns) {
           return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               for (var i = 0; i < cards.length; i++) ...[
                 if (i > 0) const SizedBox(height: AppSpacing.sm),
@@ -187,13 +205,16 @@ class _MiniGrid extends StatelessWidget {
             ],
           );
         }
-        return Row(
-          children: [
-            for (var i = 0; i < cards.length; i++) ...[
-              if (i > 0) const SizedBox(width: AppSpacing.sm),
-              Expanded(child: cards[i]),
+        return IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < cards.length; i++) ...[
+                if (i > 0) const SizedBox(width: AppSpacing.md),
+                Expanded(child: cards[i]),
+              ],
             ],
-          ],
+          ),
         );
       },
     );
@@ -208,6 +229,7 @@ class _MiniStat extends StatelessWidget {
     required this.color,
     required this.icon,
     required this.comparisonLabel,
+    required this.compact,
   });
 
   final String label;
@@ -216,39 +238,73 @@ class _MiniStat extends StatelessWidget {
   final Color color;
   final IconData icon;
   final String comparisonLabel;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final badge = DeltaBadge(delta: delta, comparisonLabel: comparisonLabel);
+    final categoryIcon = Container(
+      padding: const EdgeInsets.all(AppSpacing.sm),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+      ),
+      child: Icon(icon, size: 16, color: color),
+    );
+    final labelText = Text(label, style: theme.textTheme.labelSmall);
+    final countText = FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Text(
+        NumberFormat('#,###').format(count),
+        style: theme.textTheme.headlineMedium?.copyWith(
+          fontSize: compact ? 22 : 26,
+        ),
+      ),
+    );
+
     return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
+      padding: EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: compact ? AppSpacing.sm : AppSpacing.md,
+      ),
       decoration: BoxDecoration(
         color: AppTheme.surface,
         border: Border.all(color: AppTheme.outline),
         borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(AppSpacing.xs),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+      child: compact
+          ? Row(
+              children: [
+                categoryIcon,
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [labelText, countText],
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                badge,
+              ],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    categoryIcon,
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(child: labelText),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                countText,
+                const SizedBox(height: AppSpacing.sm),
+                badge,
+              ],
             ),
-            child: Icon(icon, size: 16, color: color),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            NumberFormat('#,###').format(count),
-            style: theme.textTheme.headlineMedium?.copyWith(fontSize: 26),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(label, style: theme.textTheme.labelSmall),
-          const SizedBox(height: AppSpacing.sm),
-          DeltaBadge(delta: delta, comparisonLabel: comparisonLabel),
-        ],
-      ),
     );
   }
 }

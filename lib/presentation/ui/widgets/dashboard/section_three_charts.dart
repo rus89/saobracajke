@@ -22,23 +22,25 @@ class SectionThreeTemporal extends StatelessWidget {
     return Semantics(
       label:
           'Temporal distribution: by season, weekday vs weekend, time of day',
-      child: Column(
-        children: [
-          _buildSeasonChart(context),
-          const SizedBox(height: AppSpacing.xxl),
-          _buildWeekendChart(context),
-          const SizedBox(height: AppSpacing.xxl),
-          _buildTimeOfDayChart(context),
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) => Column(
+          children: [
+            _buildSeasonChart(context, constraints.maxWidth),
+            const SizedBox(height: AppSpacing.xxl),
+            _buildWeekendChart(context, constraints.maxWidth),
+            const SizedBox(height: AppSpacing.xxl),
+            _buildTimeOfDayChart(context, constraints.maxWidth),
+          ],
+        ),
       ),
     );
   }
 
   static const _narrowBreakpoint = 500.0;
 
-  Widget _buildSeasonChart(BuildContext context) {
+  Widget _buildSeasonChart(BuildContext context, double width) {
     final theme = Theme.of(context);
-    final narrow = MediaQuery.sizeOf(context).width < _narrowBreakpoint;
+    final narrow = width < _narrowBreakpoint;
     final colors = [
       AppTheme.primary.withValues(alpha: 0.8),
       AppTheme.semanticInjuries.withValues(alpha: 0.9),
@@ -59,7 +61,7 @@ class SectionThreeTemporal extends StatelessWidget {
           color: colors[colorIndex % colors.length],
           value: count.toDouble(),
           title: '$percentage%',
-          radius: 100,
+          radius: ((width - AppSpacing.lg * 2 - 2) / 2).clamp(0, 100),
           titleStyle:
               theme.textTheme.titleSmall?.copyWith(
                 color: AppTheme.scaffoldBg,
@@ -96,7 +98,8 @@ class SectionThreeTemporal extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     SizedBox(
-                      height: 160,
+                      height: 200,
+                      width: double.infinity,
                       child: PieChart(
                         PieChartData(
                           sections: sections,
@@ -122,7 +125,9 @@ class SectionThreeTemporal extends StatelessWidget {
                               height: 16,
                               decoration: BoxDecoration(
                                 color: colors[index % colors.length],
-                                borderRadius: BorderRadius.circular(AppSpacing.radiusXs),
+                                borderRadius: BorderRadius.circular(
+                                  AppSpacing.radiusXs,
+                                ),
                               ),
                             ),
                             const SizedBox(width: AppSpacing.sm),
@@ -151,24 +156,28 @@ class SectionThreeTemporal extends StatelessWidget {
                     }),
                   ],
                 )
-              : SizedBox(
-                  height: 250,
+              : ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 250),
                   child: Row(
                     children: [
                       Expanded(
                         flex: 3,
-                        child: PieChart(
-                          PieChartData(
-                            sections: sections,
-                            sectionsSpace: 2,
-                            centerSpaceRadius: 0,
-                            borderData: FlBorderData(show: false),
+                        child: SizedBox(
+                          height: 220,
+                          child: PieChart(
+                            PieChartData(
+                              sections: sections,
+                              sectionsSpace: 2,
+                              centerSpaceRadius: 0,
+                              borderData: FlBorderData(show: false),
+                            ),
                           ),
                         ),
                       ),
                       Expanded(
                         flex: 2,
                         child: Column(
+                          mainAxisSize: MainAxisSize.min,
                           mainAxisAlignment: MainAxisAlignment.center,
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: seasonCounts.entries
@@ -212,8 +221,8 @@ class SectionThreeTemporal extends StatelessWidget {
                                               '$count nesreća',
                                               style: theme.textTheme.bodySmall
                                                   ?.copyWith(
-                                                    color: AppTheme
-                                                        .textSecondary,
+                                                    color:
+                                                        AppTheme.textSecondary,
                                                   ),
                                             ),
                                           ],
@@ -234,13 +243,10 @@ class SectionThreeTemporal extends StatelessWidget {
     );
   }
 
-  Widget _buildWeekendChart(BuildContext context) {
+  Widget _buildWeekendChart(BuildContext context, double width) {
     final theme = Theme.of(context);
-    final narrow = MediaQuery.sizeOf(context).width < _narrowBreakpoint;
-    final colors = [
-      AppTheme.semanticMaterialDamage,
-      AppTheme.primary,
-    ];
+    final narrow = width < _narrowBreakpoint;
+    final colors = [AppTheme.semanticMaterialDamage, AppTheme.primary];
 
     final total = weekendCounts.values.fold(0, (sum, val) => sum + val);
     if (total == 0) return const SizedBox.shrink();
@@ -259,7 +265,7 @@ class SectionThreeTemporal extends StatelessWidget {
             color: colors[colorIndex],
             value: count.toDouble(),
             title: '$percentage%',
-            radius: 100,
+            radius: ((width - AppSpacing.lg * 2 - 2) / 2).clamp(0, 100),
             titleStyle:
                 theme.textTheme.titleSmall?.copyWith(
                   color: theme.colorScheme.surface,
@@ -297,7 +303,8 @@ class SectionThreeTemporal extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     SizedBox(
-                      height: 160,
+                      height: 200,
+                      width: double.infinity,
                       child: PieChart(
                         PieChartData(
                           sections: sections,
@@ -321,7 +328,9 @@ class SectionThreeTemporal extends StatelessWidget {
                               height: 16,
                               decoration: BoxDecoration(
                                 color: colors[index],
-                                borderRadius: BorderRadius.circular(AppSpacing.radiusXs),
+                                borderRadius: BorderRadius.circular(
+                                  AppSpacing.radiusXs,
+                                ),
                               ),
                             ),
                             const SizedBox(width: AppSpacing.sm),
@@ -350,24 +359,28 @@ class SectionThreeTemporal extends StatelessWidget {
                     }),
                   ],
                 )
-              : SizedBox(
-                  height: 250,
+              : ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 250),
                   child: Row(
                     children: [
                       Expanded(
                         flex: 3,
-                        child: PieChart(
-                          PieChartData(
-                            sections: sections,
-                            sectionsSpace: 2,
-                            centerSpaceRadius: 0,
-                            borderData: FlBorderData(show: false),
+                        child: SizedBox(
+                          height: 220,
+                          child: PieChart(
+                            PieChartData(
+                              sections: sections,
+                              sectionsSpace: 2,
+                              centerSpaceRadius: 0,
+                              borderData: FlBorderData(show: false),
+                            ),
                           ),
                         ),
                       ),
                       Expanded(
                         flex: 2,
                         child: Column(
+                          mainAxisSize: MainAxisSize.min,
                           mainAxisAlignment: MainAxisAlignment.center,
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: orderedKeys.asMap().entries.map((entry) {
@@ -383,7 +396,9 @@ class SectionThreeTemporal extends StatelessWidget {
                                     height: 16,
                                     decoration: BoxDecoration(
                                       color: colors[index],
-                                      borderRadius: BorderRadius.circular(AppSpacing.radiusXs),
+                                      borderRadius: BorderRadius.circular(
+                                        AppSpacing.radiusXs,
+                                      ),
                                     ),
                                   ),
                                   const SizedBox(width: AppSpacing.sm),
@@ -425,9 +440,9 @@ class SectionThreeTemporal extends StatelessWidget {
     );
   }
 
-  Widget _buildTimeOfDayChart(BuildContext context) {
+  Widget _buildTimeOfDayChart(BuildContext context, double width) {
     final theme = Theme.of(context);
-    final narrow = MediaQuery.sizeOf(context).width < _narrowBreakpoint;
+    final narrow = width < _narrowBreakpoint;
     final colors = [
       AppTheme.primary,
       AppTheme.semanticInjuries,
@@ -448,7 +463,7 @@ class SectionThreeTemporal extends StatelessWidget {
           color: colors[colorIndex % colors.length],
           value: count.toDouble(),
           title: '$percentage%',
-          radius: 100,
+          radius: ((width - AppSpacing.lg * 2 - 2) / 2).clamp(0, 100),
           titleStyle:
               theme.textTheme.titleSmall?.copyWith(
                 color: AppTheme.scaffoldBg,
@@ -482,7 +497,8 @@ class SectionThreeTemporal extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     SizedBox(
-                      height: 160,
+                      height: 200,
+                      width: double.infinity,
                       child: PieChart(
                         PieChartData(
                           sections: sections,
@@ -508,7 +524,9 @@ class SectionThreeTemporal extends StatelessWidget {
                               height: 16,
                               decoration: BoxDecoration(
                                 color: colors[index % colors.length],
-                                borderRadius: BorderRadius.circular(AppSpacing.radiusXs),
+                                borderRadius: BorderRadius.circular(
+                                  AppSpacing.radiusXs,
+                                ),
                               ),
                             ),
                             const SizedBox(width: AppSpacing.sm),
@@ -537,24 +555,28 @@ class SectionThreeTemporal extends StatelessWidget {
                     }),
                   ],
                 )
-              : SizedBox(
-                  height: 250,
+              : ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 250),
                   child: Row(
                     children: [
                       Expanded(
                         flex: 3,
-                        child: PieChart(
-                          PieChartData(
-                            sections: sections,
-                            sectionsSpace: 2,
-                            centerSpaceRadius: 0,
-                            borderData: FlBorderData(show: false),
+                        child: SizedBox(
+                          height: 220,
+                          child: PieChart(
+                            PieChartData(
+                              sections: sections,
+                              sectionsSpace: 2,
+                              centerSpaceRadius: 0,
+                              borderData: FlBorderData(show: false),
+                            ),
                           ),
                         ),
                       ),
                       Expanded(
                         flex: 2,
                         child: Column(
+                          mainAxisSize: MainAxisSize.min,
                           mainAxisAlignment: MainAxisAlignment.center,
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: timeOfDayCounts.entries
@@ -598,8 +620,8 @@ class SectionThreeTemporal extends StatelessWidget {
                                               '$count nesreća',
                                               style: theme.textTheme.bodySmall
                                                   ?.copyWith(
-                                                    color: AppTheme
-                                                        .textSecondary,
+                                                    color:
+                                                        AppTheme.textSecondary,
                                                   ),
                                             ),
                                           ],

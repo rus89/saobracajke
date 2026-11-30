@@ -101,6 +101,7 @@ class _Chip<T> extends StatelessWidget {
         child: DropdownButtonHideUnderline(
           child: DropdownButton<T>(
             isExpanded: true,
+            itemHeight: null,
             value: value,
             hint: Text(
               hint,

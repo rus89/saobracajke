@@ -117,4 +117,30 @@ void main() {
     expect(find.text('-3'), findsOneWidget);
     expect(find.text('vs prošle godine'), findsOneWidget);
   });
+
+  testWidgets(
+    'wraps comparison text within a narrow badge at large text size',
+    (tester) async {
+      await tester.pumpWidget(
+        wrap(
+          const MediaQuery(
+            data: MediaQueryData(textScaler: TextScaler.linear(2)),
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: 180,
+                child: DeltaBadge(delta: 1856, trailing: 'vs jan–okt 2025'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getBottomLeft(find.text('+1856')).dy,
+        lessThanOrEqualTo(tester.getTopLeft(find.text('vs jan–okt 2025')).dy),
+      );
+    },
+  );
 }

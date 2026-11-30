@@ -1,0 +1,227 @@
+{
+  "dataset": {
+    "id": "5ccbf4597de2722e5424fe97",
+    "title": "Подаци о саобраћајним незгодама по ПОЛИЦИЈСКИМ УПРАВАМА и ОПШТИНАМА",
+    "url": "https://data.gov.rs/sr/datasets/podatsi-o-saobratshajnim-nezgodama-po-politsijskim-upravama-i-opshtinama/",
+    "publisher": "Министарство унутрашњих послова Републике Србије",
+    "date_created": "2019-05-03T07:57:13Z",
+    "date_modified": "2026-11-25T07:19:18Z",
+    "checksums_source": "sha1 published in each resource's table on the dataset page (data.gov.rs); every file is re-verified by fetch.py before use",
+    "manifest_verified": "2026-11-30"
+  },
+  "dataset_version": "2026-11",
+  "expected": {
+    "first_date": "2015-01-01",
+    "latest_date": "2026-10-31",
+    "row_count": 378795,
+    "per_year": {
+      "2015": 6763,
+      "2016": 36165,
+      "2017": 36672,
+      "2018": 35993,
+      "2019": 35956,
+      "2020": 30891,
+      "2021": 34751,
+      "2022": 33399,
+      "2023": 32974,
+      "2024": 32330,
+      "2025": 33415,
+      "2026": 29486
+    }
+  },
+  "base_url": "https://data.gov.rs/s/resources/podatsi-o-saobratshajnim-nezgodama-po-politsijskim-upravama-i-opshtinama/",
+  "files": [
+    {
+      "order": "01",
+      "year": 2015,
+      "file": "year-2015.xlsx",
+      "url": "https://data.gov.rs/s/resources/podatsi-o-saobratshajnim-nezgodama-po-politsijskim-upravama-i-opshtinama/20190513-091221/nez-opendata-2015.xlsx",
+      "resource_title": "Подаци о саобраћајним незгодама за 2015. годину за територију свих ПОЛИЦИЈСКИХ УПРАВА И ОПШТИНА",
+      "sha1": "edb9195cd9ecaabc0733d8cb1b92afeba8a99d1b",
+      "bytes": 451955,
+      "rows": 6763,
+      "coverage": {
+        "first_date": "2015-01-01",
+        "last_date": "2015-12-31"
+      },
+      "page_created": "2019-05-13T09:12:21Z",
+      "page_modified": "2019-05-13T09:12:38Z"
+    },
+    {
+      "order": "02",
+      "year": 2016,
+      "file": "year-2016.xlsx",
+      "url": "https://data.gov.rs/s/resources/podatsi-o-saobratshajnim-nezgodama-po-politsijskim-upravama-i-opshtinama/20190513-091123/nez-opendata-2016.xlsx",
+      "resource_title": "Подаци о саобраћајним незгодама за 2016. годину за територију свих ПОЛИЦИЈСКИХ УПРАВА И ОПШТИНА",
+      "sha1": "339fd72ea44404fa0315a51bad6179ca189e1120",
+      "bytes": 2285351,
+      "rows": 36165,
+      "coverage": {
+        "first_date": "2016-01-01",
+        "last_date": "2016-12-31"
+      },
+      "page_created": "2019-05-13T09:11:23Z",
+      "page_modified": "2019-05-13T09:11:49Z"
+    },
+    {
+      "order": "03",
+      "year": 2017,
+      "file": "year-2017.xlsx",
+      "url": "https://data.gov.rs/s/resources/podatsi-o-saobratshajnim-nezgodama-po-politsijskim-upravama-i-opshtinama/20190513-090601/nez-opendata-2017.xlsx",
+      "resource_title": "Подаци о саобраћајним незгодама за 2017. годину за територију свих ПОЛИЦИЈСКИХ УПРАВА И ОПШТИНА",
+      "sha1": "2837261f8cca1890d4b7811b48f5c80f666b86fa",
+      "bytes": 2319735,
+      "rows": 36672,
+      "coverage": {
+        "first_date": "2017-01-01",
+        "last_date": "2017-12-31"
+      },
+      "page_created": "2019-05-13T09:06:01Z",
+      "page_modified": "2019-05-13T09:10:23Z"
+    },
+    {
+      "order": "04",
+      "year": 2018,
+      "file": "year-2018.xlsx",
+      "url": "https://data.gov.rs/s/resources/podatsi-o-saobratshajnim-nezgodama-po-politsijskim-upravama-i-opshtinama/20190513-085508/nez-opendata-2018.xlsx",
+      "resource_title": "Подаци о саобраћајним незгодама за 2018. годину за територију свих ПОЛИЦИЈСКИХ УПРАВА И ОПШТИНА",
+      "sha1": "44021bdec1c5c191921ed28b53f17b344741e354",
+      "bytes": 2285036,
+      "rows": 35993,
+      "coverage": {
+        "first_date": "2018-01-01",
+        "last_date": "2018-12-31"
+      },
+      "page_created": "2019-05-13T08:55:08Z",
+      "page_modified": "2019-05-13T08:57:55Z"
+    },
+    {
+      "order": "05",
+      "year": 2019,
+      "file": "year-2019.xlsx",
+      "url": "https://data.gov.rs/s/resources/podatsi-o-saobratshajnim-nezgodama-po-politsijskim-upravama-i-opshtinama/20200127-133136/nez-opendata-2019-20200125.xlsx",
+      "resource_title": "Подаци о саобраћајним незгодама за 2019. годину за територију свих ПОЛИЦИЈСКИХ УПРАВА И ОПШТИНА",
+      "sha1": "37f7ab7b49b9a495ff368ce67ae7abbbe97a6a98",
+      "bytes": 2261307,
+      "rows": 35956,
+      "coverage": {
+        "first_date": "2019-01-01",
+        "last_date": "2019-12-31"
+      },
+      "page_created": "2019-07-26T09:02:25Z",
+      "page_modified": "2020-01-27T13:32:04Z"
+    },
+    {
+      "order": "06",
+      "year": 2020,
+      "file": "year-2020.xlsx",
+      "url": "https://data.gov.rs/s/resources/podatsi-o-saobratshajnim-nezgodama-po-politsijskim-upravama-i-opshtinama/20210208-095135/nez-opendata-2020-20210125.xlsx",
+      "resource_title": "Подаци о саобраћајним незгодама за 2020. годину за територију свих ПОЛИЦИЈСКИХ УПРАВА И ОПШТИНА",
+      "sha1": "a789fc954f701637a417070cc4836cd006334a4f",
+      "bytes": 1950762,
+      "rows": 30891,
+      "coverage": {
+        "first_date": "2020-01-01",
+        "last_date": "2020-12-31"
+      },
+      "page_created": "2020-02-26T14:34:07Z",
+      "page_modified": "2021-03-01T07:55:31Z"
+    },
+    {
+      "order": "07",
+      "year": 2021,
+      "file": "year-2021.xlsx",
+      "url": "https://data.gov.rs/s/resources/podatsi-o-saobratshajnim-nezgodama-po-politsijskim-upravama-i-opshtinama/20220125-085458/nez-opendata-2021-20220125.xlsx",
+      "resource_title": "Подаци о саобраћајним незгодама за 2021. годину за територију свих ПОЛИЦИЈСКИХ УПРАВА И ОПШТИНА",
+      "sha1": "f93f482733456ca6b9c1e2353e3842aae97b8a61",
+      "bytes": 2219340,
+      "rows": 34751,
+      "coverage": {
+        "first_date": "2021-01-01",
+        "last_date": "2021-12-31"
+      },
+      "page_created": "2021-03-01T07:56:21Z",
+      "page_modified": "2022-01-25T08:56:23Z"
+    },
+    {
+      "order": "08",
+      "year": 2022,
+      "file": "year-2022.xlsx",
+      "url": "https://data.gov.rs/s/resources/podatsi-o-saobratshajnim-nezgodama-po-politsijskim-upravama-i-opshtinama/20230125-084236/nez-opendata-2022-20230125.xlsx",
+      "resource_title": "Подаци о саобраћајним незгодама за 2022. годину за територију свих ПОЛИЦИЈСКИХ УПРАВА И ОПШТИНА",
+      "sha1": "0e2012fe4f12d880b33b368675b5902c112fd64f",
+      "bytes": 2140048,
+      "rows": 33399,
+      "coverage": {
+        "first_date": "2022-01-01",
+        "last_date": "2022-12-31"
+      },
+      "page_created": "2022-02-28T11:28:19Z",
+      "page_modified": "2023-01-25T08:47:41Z"
+    },
+    {
+      "order": "09",
+      "year": 2023,
+      "file": "year-2023.xlsx",
+      "url": "https://data.gov.rs/s/resources/podatsi-o-saobratshajnim-nezgodama-po-politsijskim-upravama-i-opshtinama/20240125-081138/nez-opendata-2023-20240125.xlsx",
+      "resource_title": "Подаци о саобраћајним незгодама за 2023. годину за територију свих ПОЛИЦИЈСКИХ УПРАВА И ОПШТИНА",
+      "sha1": "8c71a5e6b5baa23e59f6a81c82877c2d9a47a475",
+      "bytes": 2114555,
+      "rows": 32974,
+      "coverage": {
+        "first_date": "2023-01-01",
+        "last_date": "2023-12-31"
+      },
+      "page_created": "2023-02-27T08:08:59Z",
+      "page_modified": "2024-01-25T08:12:21Z"
+    },
+    {
+      "order": "10",
+      "year": 2024,
+      "file": "year-2024.xlsx",
+      "url": "https://data.gov.rs/s/resources/podatsi-o-saobratshajnim-nezgodama-po-politsijskim-upravama-i-opshtinama/20250207-124606/nez-opendata-2024-20250125.xlsx",
+      "resource_title": "Подаци о саобраћајним незгодама за 2024. годину за територију свих ПОЛИЦИЈСКИХ УПРАВА и ОПШТИНА",
+      "sha1": "ec918369a320083b7731175681b3c746d79f559b",
+      "bytes": 1986469,
+      "rows": 32330,
+      "coverage": {
+        "first_date": "2024-01-01",
+        "last_date": "2024-12-31"
+      },
+      "page_created": "2024-02-26T07:37:40Z",
+      "page_modified": "2025-02-26T07:14:03Z"
+    },
+    {
+      "order": "11",
+      "year": 2025,
+      "file": "year-2025.xlsx",
+      "url": "https://data.gov.rs/s/resources/podatsi-o-saobratshajnim-nezgodama-po-politsijskim-upravama-i-opshtinama/20260126-063722/nez-opendata-2025-20260125.xlsx",
+      "resource_title": "Подаци о саобраћајним незгодама за 2025. годину за територију свих ПОЛИЦИЈСКИХ УПРАВА И ОПШТИНА",
+      "sha1": "b41933524fca26ada9cd89116c98819259b7dbef",
+      "bytes": 2147424,
+      "rows": 33415,
+      "coverage": {
+        "first_date": "2025-01-01",
+        "last_date": "2025-12-31"
+      },
+      "page_created": "2025-02-26T07:11:49Z",
+      "page_modified": "2026-01-26T06:38:11Z"
+    },
+    {
+      "order": "12",
+      "year": 2026,
+      "file": "rolling-2026.xlsx",
+      "url": "https://data.gov.rs/s/resources/podatsi-o-saobratshajnim-nezgodama-po-politsijskim-upravama-i-opshtinama/20261125-071831/nez-opendata-202611-20261125.xlsx",
+      "resource_title": "Подаци о саобраћајним незгодама до 31.10.2026. године за територију свих ПОЛИЦИЈСКИХ УПРАВА И ОПШТИНА",
+      "sha1": "f79dc833e220fcd57716c2f91deefa36e12b0cef",
+      "bytes": 1872322,
+      "rows": 29486,
+      "coverage": {
+        "first_date": "2026-01-01",
+        "last_date": "2026-10-31"
+      },
+      "page_created": "2026-02-25T11:11:13Z",
+      "page_modified": "2026-11-25T07:19:18Z"
+    }
+  ]
+}

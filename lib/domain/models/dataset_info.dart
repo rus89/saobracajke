@@ -8,7 +8,7 @@ class DatasetInfo {
     required this.rowCount,
   });
 
-  /// Data version marker stored in the database's `dataset_meta` table.
+  /// Stored data version marker, or `unversioned` when coverage is inferred.
   final String version;
 
   /// First accident date covered by the bundle.

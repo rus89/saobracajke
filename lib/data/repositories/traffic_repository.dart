@@ -37,12 +37,34 @@ class SqliteTrafficRepository implements TrafficRepository {
   @override
   Future<DatasetInfo?> getDatasetInfo() async {
     final db = await _db;
-    final List<Map<String, Object?>> rows;
-    try {
-      rows = await db.query('dataset_meta');
-    } on DatabaseException catch (_) {
-      return null;
+    final metadataTables = await db.query(
+      'sqlite_master',
+      columns: ['name'],
+      where: 'name = ?',
+      whereArgs: ['dataset_meta'],
+    );
+    if (metadataTables.isEmpty) {
+      final coverage = (await db.rawQuery('''
+        SELECT date(MIN(date_and_time)) AS first_date,
+               date(MAX(date_and_time)) AS latest_date,
+               COUNT(*) AS row_count
+        FROM accidents
+      ''')).single;
+      final firstDate = DateTime.tryParse(
+        coverage['first_date'] as String? ?? '',
+      );
+      final latestDate = DateTime.tryParse(
+        coverage['latest_date'] as String? ?? '',
+      );
+      if (firstDate == null || latestDate == null) return null;
+      return DatasetInfo(
+        version: 'unversioned',
+        firstDate: firstDate,
+        latestDate: latestDate,
+        rowCount: coverage['row_count'] as int,
+      );
     }
+    final rows = await db.query('dataset_meta');
     final meta = <String, String>{};
     for (final row in rows) {
       final key = row['key'];

@@ -20,7 +20,7 @@ abstract class TrafficRepository {
 
   Future<List<int>> getAvailableYears();
 
-  /// Dataset coverage/version metadata, or null when the database lacks it.
+  /// Dataset coverage from metadata or accident dates, or null when unavailable.
   Future<DatasetInfo?> getDatasetInfo();
 
   Future<int> getTotalAccidentsForYear(int year, {String? department});

@@ -1,10 +1,14 @@
 // ABOUTME: Verifies traffic queries against an in-memory SQLite database.
 // ABOUTME: Covers accident filtering, row mapping, and dataset metadata.
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:saobracajke/core/di/repository_providers.dart';
 import 'package:saobracajke/data/repositories/traffic_repository.dart'
     as data_repo;
 import 'package:saobracajke/domain/accident_types.dart';
 import 'package:saobracajke/domain/repositories/traffic_repository.dart';
+import 'package:saobracajke/presentation/logic/dashboard_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
@@ -662,6 +666,97 @@ void main() {
         final repo = createRepo();
 
         expect(await repo.getDatasetInfo(), isNull);
+      },
+    );
+
+    test(
+      'getDatasetInfo derives coverage when the metadata table is absent',
+      () async {
+        await db.execute('DROP TABLE dataset_meta');
+        await insertAccident('last', '2025-11-30 23:59:00');
+
+        final info = await createRepo().getDatasetInfo();
+
+        expect(info, isNotNull);
+        expect(info!.version, 'unversioned');
+        expect(info.firstDate, DateTime(2023, 5, 10));
+        expect(info.latestDate, DateTime(2025, 11, 30));
+        expect(info.rowCount, 3);
+        expect(info.lastCompleteYear, 2024);
+      },
+    );
+
+    test(
+      'getDatasetInfo returns null for an empty database without metadata',
+      () async {
+        await db.execute('DROP TABLE dataset_meta');
+        await db.delete('accidents');
+
+        expect(await createRepo().getDatasetInfo(), isNull);
+      },
+    );
+
+    test(
+      'getDatasetInfo propagates accident query errors without metadata',
+      () async {
+        await db.execute('DROP TABLE dataset_meta');
+        await db.execute('DROP TABLE accidents');
+
+        await expectLater(
+          createRepo().getDatasetInfo(),
+          throwsA(isA<DatabaseException>()),
+        );
+      },
+    );
+
+    test(
+      'dashboard uses inferred coverage for defaults and saved-year deltas',
+      () async {
+        await db.execute('DROP TABLE dataset_meta');
+        await db.delete('accidents');
+        await insertAccident('first', '2015-01-01 00:00:00');
+        for (final period in [
+          (date: '2024-11-30 12:00:00', count: 29363),
+          (date: '2024-12-31 12:00:00', count: 2967),
+          (date: '2025-11-30 12:00:00', count: 30375),
+        ]) {
+          await db.rawInsert(
+            '''
+          WITH RECURSIVE numbers(n) AS (
+            SELECT 1 UNION ALL SELECT n + 1 FROM numbers WHERE n < ?
+          )
+          INSERT INTO accidents
+            (accident_id, date_and_time, department_id, station_id, type_id)
+          SELECT CAST(n AS TEXT), ?, 1, 1, 1 FROM numbers
+        ''',
+            [period.count, period.date],
+          );
+        }
+        SharedPreferences.setMockInitialValues({});
+        final prefs = await SharedPreferences.getInstance();
+        ProviderContainer container() {
+          final result = ProviderContainer(
+            overrides: [
+              repositoryProvider.overrideWithValue(createRepo()),
+              sharedPreferencesProvider.overrideWithValue(prefs),
+            ],
+          );
+          addTearDown(result.dispose);
+          return result;
+        }
+
+        final initial = await container().read(dashboardProvider.future);
+        expect(initial.selectedYear, 2024);
+        expect(initial.partialYear, 2025);
+
+        await prefs.setInt('dashboard_selected_year', 2025);
+        final restored = await container().read(dashboardProvider.future);
+        expect(restored.selectedYear, 2025);
+        expect(restored.partialThroughMonth, 11);
+        expect(restored.totalAccidents, 30375);
+        expect(restored.totalAccidentsPrevYear, 29363);
+        expect(restored.deltaAccidents, 1012);
+        expect(restored.injuriesDelta, 1012);
       },
     );
 

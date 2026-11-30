@@ -113,3 +113,18 @@ Play update, 2025 default + partial 2026, release `1.3.0+7`, pipeline in `script
 - Environment note: in the agent sandbox `flutter` aborts writing its SDK cache; verification was
   run against an APFS clone of the SDK outside the repo (HOME/PUB_CACHE redirected). Normal local
   `flutter analyze` / `flutter test` need no workaround.
+
+### 2026-11-30 — 1.3.0+7 submitted to Play review
+
+AAB built by Milan at 12:32 and submitted for review the same day.
+- AAB: 61,310,643 B, sha256 `dff4eb2ed382f652305db3db19b243a2dc98f99de6cf3b9f2c87f243287d665c`
+  (+1.74 MB vs the previous bundle; the DB asset grew by 1.84 MB).
+- Verified before/after the build: embedded `assets/db/serbian_traffic.db.zip` is byte-identical
+  to the repo asset (sha256 `a1a27ae1…`, 378,795 rows, `dataset_version 2026-11`), manifest has
+  versionCode 7 / versionName 1.3.0, upload-key signature `CN=serbia.opendata` (jarsigner says
+  "jar verified"), targetSdk 36 / minSdk 24, ABI splits arm64-v8a + armeabi-v7a + x86_64.
+- Play changelog was 660 chars (limit is 500) — trimmed to 477 in `changelogs/7.txt`.
+- Keep `build/app/outputs/mapping/release/mapping.txt` and `build/debug-info/` for crash
+  deobfuscation.
+- Outstanding: production rollout after review approval, and watch the first launch after
+  upgrade (the 94 MB DB is re-extracted once because the dataset version changed).

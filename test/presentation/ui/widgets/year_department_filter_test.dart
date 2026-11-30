@@ -51,4 +51,37 @@ void main() {
     expect(find.text('Sve uprave'), findsWidgets);
     expect(find.text('BEOGRAD'), findsWidgets);
   });
+
+  testWidgets('keeps both filter chips aligned when text wraps', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.dark,
+        home: Scaffold(
+          body: MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+            child: SizedBox(
+              width: 288,
+              child: YearDepartmentFilter(
+                selectedYear: 2026,
+                availableYears: const [2026, 2025],
+                partialYear: 2026,
+                selectedDept: null,
+                departments: const ['BEOGRAD'],
+                onYearChanged: (_) {},
+                onDepartmentChanged: (_) {},
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final year = tester.getRect(find.byType(DropdownButton<int>));
+    final department = tester.getRect(find.byType(DropdownButton<String?>));
+    expect(year.top, department.top);
+    expect(year.bottom, department.bottom);
+    expect(tester.takeException(), isNull);
+  });
 }

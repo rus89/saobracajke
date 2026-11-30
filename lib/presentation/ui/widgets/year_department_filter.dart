@@ -30,41 +30,44 @@ class YearDepartmentFilter extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       label: 'Filter by year and police department',
-      child: Row(
-        children: [
-          Expanded(
-            child: _Chip<int>(
-              value: selectedYear,
-              items: availableYears
-                  .map(
-                    (y) => DropdownMenuItem(
-                      value: y,
-                      child: _YearLabel(year: y, isPartial: y == partialYear),
-                    ),
-                  )
-                  .toList(),
-              hint: 'Godina',
-              onChanged: onYearChanged,
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: _Chip<int>(
+                value: selectedYear,
+                items: availableYears
+                    .map(
+                      (y) => DropdownMenuItem(
+                        value: y,
+                        child: _YearLabel(year: y, isPartial: y == partialYear),
+                      ),
+                    )
+                    .toList(),
+                hint: 'Godina',
+                onChanged: onYearChanged,
+              ),
             ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: _Chip<String?>(
-              value: selectedDept,
-              items: [
-                const DropdownMenuItem<String?>(
-                  value: null,
-                  child: Text('Sve uprave'),
-                ),
-                ...departments.map(
-                  (d) => DropdownMenuItem<String?>(value: d, child: Text(d)),
-                ),
-              ],
-              hint: 'Uprava',
-              onChanged: onDepartmentChanged,
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: _Chip<String?>(
+                value: selectedDept,
+                items: [
+                  const DropdownMenuItem<String?>(
+                    value: null,
+                    child: Text('Sve uprave'),
+                  ),
+                  ...departments.map(
+                    (d) => DropdownMenuItem<String?>(value: d, child: Text(d)),
+                  ),
+                ],
+                hint: 'Uprava',
+                onChanged: onDepartmentChanged,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

@@ -64,10 +64,11 @@ Done in Google Play Console, not in the repo:
 
 ## Data asset
 
-The accident dataset is bundled in `assets/db/serbian_traffic.db.zip` and carries its own version marker (`dataset_meta.dataset_version`). `lib/core/services/dataset_version.dart` holds the matching `kAssetDataVersion`; the app replaces a stale extracted database only when the two differ.
+The accident dataset is bundled in `assets/db/serbian_traffic.db.zip` and carries a version marker (`dataset_meta.dataset_version`). Bootstrap compares the installed marker with `kAssetDataVersion` in `lib/core/services/dataset_version.dart`.
 
 - Rebuild and verify the asset with `scripts/data/` before bumping the app version (see `docs/data-update.md`).
-- If `kAssetDataVersion` and the bundled DB disagree, fresh installs work but in-place updates silently keep the old data.
+- Bootstrap checks the staged database's version, SQLite integrity, and queryable accident data before installing it.
+- If an update fails, the app can continue with a usable installed dataset and retry at the next launch. If no usable dataset exists, the splash screen offers a retry.
 - A data refresh is therefore always an app release; there is no in-app download.
 
 ## Before uploading

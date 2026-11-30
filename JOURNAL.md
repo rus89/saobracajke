@@ -178,3 +178,17 @@ AAB built by Milan at 12:32 and submitted for review the same day.
 - The public Play listing describes version 1.3.0. Its corrected Serbian
   description is saved in Play Console. Milan directed that it stay pending
   alongside the existing privacy policy URL change.
+
+### 2026-11-30 — Recoverable dataset upgrades
+
+- Bootstrap validates the staged dataset version, SQLite integrity, and accident
+  queries before replacing the installed file. The app uses a readable installed
+  dataset after a failed update and retries the update on the next launch.
+- Blocking the staging path on Android left the installed file byte-identical
+  and let the dashboard open. Removing the blocker and relaunching installed the
+  complete replacement.
+- On Android 14, the Play-signed `1.2.1+6` → `1.3.0+7` in-place update preserved
+  the app identity and installed `2026-11` with 378,795 accidents, up from 346,269.
+  The Play testing APKs also preserved the selected year and showed coverage
+  through 31 October 2026 on relaunch. Version code 7 was already published to
+  production when these checks ran.

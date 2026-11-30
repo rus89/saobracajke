@@ -15,6 +15,7 @@ import 'package:saobracajke/domain/models/dataset_info.dart';
 import 'package:saobracajke/domain/repositories/traffic_repository.dart';
 import 'package:saobracajke/presentation/ui/screens/home_screen.dart';
 import 'package:saobracajke/presentation/ui/widgets/dashboard/section_one_header.dart';
+import 'package:saobracajke/presentation/ui/widgets/delta_badge.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 late SharedPreferences _prefs;
@@ -205,8 +206,8 @@ void main() {
 
         await _waitForSettle(tester);
 
-        expect(find.text('POVREĐENI'), findsOneWidget);
-        expect(find.text('POGINULI'), findsOneWidget);
+        expect(find.text('Nezgode sa povređenima'), findsOneWidget);
+        expect(find.text('Nezgode sa poginulima'), findsOneWidget);
         expect(find.text('MAT. ŠTETA'), findsOneWidget);
 
         // Mini-stat counts: injuries=400, fatalities=50, materialDamage=1,050
@@ -449,7 +450,11 @@ void main() {
             expect(header.width, lessThanOrEqualTo(1000));
             expect(header.center.dx, closeTo(size.width / 2, 1));
 
-            const labels = ['POVREĐENI', 'POGINULI', 'MAT. ŠTETA'];
+            const labels = [
+              'Nezgode sa povređenima',
+              'Nezgode sa poginulima',
+              'MAT. ŠTETA',
+            ];
             const counts = ['12,345', '567', '20,503'];
             const icons = [
               Icons.personal_injury,
@@ -521,7 +526,9 @@ void main() {
               'Sep',
               'Okt',
               'Nov',
+              'Nov*',
               'Dec',
+              'Dec*',
             };
             for (final chart in find.byType(LineChart).evaluate()) {
               final labels = find.descendant(
@@ -573,6 +580,7 @@ void main() {
         await _waitForSettle(tester);
 
         expect(find.text('Saobraćajne nezgode · 2025'), findsOneWidget);
+        expect(find.textContaining('Nema podataka'), findsNothing);
 
         await tester.tap(find.byType(DropdownButton<int>));
         await tester.pumpAndSettle();
@@ -587,8 +595,41 @@ void main() {
           findsOneWidget,
         );
         expect(find.text('vs jan–okt 2025'), findsOneWidget);
+        expect(find.text('* Nema podataka: Nov, Dec'), findsNWidgets(2));
       },
     );
+
+    testWidgets('hides every 2016 delta based on incomplete 2015 data', (
+      tester,
+    ) async {
+      await _prefs.setInt('dashboard_selected_year', 2016);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            repositoryProvider.overrideWithValue(_IncompleteHistoricalRepo()),
+            sharedPreferencesProvider.overrideWithValue(_prefs),
+          ],
+          child: const MaterialApp(home: HomeScreen()),
+        ),
+      );
+      await _waitForSettle(tester);
+
+      expect(find.text('Saobraćajne nezgode · 2016'), findsOneWidget);
+      expect(find.text('1,200'), findsOneWidget);
+      expect(find.byType(DeltaBadge), findsNothing);
+      final comparisonSemantics = find.bySemanticsLabel(
+        RegExp(r'trend .*last year|u odnosu na prošlu godinu'),
+      );
+      expect(comparisonSemantics, findsNothing);
+
+      await tester.tap(find.byType(DropdownButton<int>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('2017').last);
+      await _waitForSettle(tester);
+
+      expect(find.byType(DeltaBadge), findsNWidgets(4));
+      expect(comparisonSemantics, findsAtLeastNWidgets(1));
+    });
   });
 }
 
@@ -958,6 +999,11 @@ class _PartialYearRepo extends _FakeRepo {
   Future<int> getTotalAccidentsForYear(int year, {String? department}) async {
     return year == 2026 ? 1000 : 1200;
   }
+}
+
+class _IncompleteHistoricalRepo extends _PartialYearRepo {
+  @override
+  Future<List<int>> getAvailableYears() async => [2026, 2025, 2017, 2016, 2015];
 }
 
 Finder _metricCard(String label) => find

@@ -26,11 +26,32 @@ class SectionTwoCharts extends StatelessWidget {
     required this.monthlyAccidents,
     required this.typeMonthlyAccidents,
     required this.stationAccidents,
+    this.availableMonths,
   });
 
   final Map<int, int> monthlyAccidents;
   final Map<String, Map<int, int>> typeMonthlyAccidents;
   final Map<String, int> stationAccidents;
+  final Set<int>? availableMonths;
+
+  bool _isMonthAvailable(int month) => availableMonths?.contains(month) ?? true;
+
+  Widget _buildAvailabilityNote(BuildContext context) {
+    final unavailableMonths = [
+      for (var month = 1; month <= 12; month++)
+        if (!_isMonthAvailable(month)) _monthAbbreviations[month - 1],
+    ];
+    if (unavailableMonths.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.sm),
+      child: Text(
+        '* Nema podataka: ${unavailableMonths.join(', ')}',
+        style: Theme.of(
+          context,
+        ).textTheme.bodySmall?.copyWith(color: AppTheme.textMuted),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -58,7 +79,9 @@ class SectionTwoCharts extends StatelessWidget {
     final chartHeight = narrow ? 220.0 : 300.0;
     final spots = <FlSpot>[];
     for (int i = 1; i <= 12; i++) {
-      spots.add(FlSpot(i.toDouble(), (monthlyAccidents[i] ?? 0).toDouble()));
+      if (_isMonthAvailable(i)) {
+        spots.add(FlSpot(i.toDouble(), (monthlyAccidents[i] ?? 0).toDouble()));
+      }
     }
 
     return Container(
@@ -77,6 +100,8 @@ class SectionTwoCharts extends StatelessWidget {
             height: chartHeight,
             child: LineChart(
               LineChartData(
+                minX: 1,
+                maxX: 12,
                 gridData: FlGridData(
                   show: true,
                   drawVerticalLine: false,
@@ -120,6 +145,7 @@ class SectionTwoCharts extends StatelessWidget {
               ),
             ),
           ),
+          _buildAvailabilityNote(context),
         ],
       ),
     );
@@ -141,7 +167,9 @@ class SectionTwoCharts extends StatelessWidget {
     typeMonthlyAccidents.forEach((typeName, monthData) {
       final spots = <FlSpot>[];
       for (int i = 1; i <= 12; i++) {
-        spots.add(FlSpot(i.toDouble(), (monthData[i] ?? 0).toDouble()));
+        if (_isMonthAvailable(i)) {
+          spots.add(FlSpot(i.toDouble(), (monthData[i] ?? 0).toDouble()));
+        }
       }
       final color = colors[colorIndex % colors.length];
       lines.add(
@@ -185,6 +213,8 @@ class SectionTwoCharts extends StatelessWidget {
             height: chartHeight,
             child: LineChart(
               LineChartData(
+                minX: 1,
+                maxX: 12,
                 gridData: FlGridData(
                   show: true,
                   drawVerticalLine: false,
@@ -206,6 +236,7 @@ class SectionTwoCharts extends StatelessWidget {
               ),
             ),
           ),
+          _buildAvailabilityNote(context),
           const SizedBox(height: AppSpacing.lg),
           Wrap(
             spacing: AppSpacing.lg,
@@ -411,7 +442,14 @@ class SectionTwoCharts extends StatelessWidget {
     ).textTheme.labelSmall?.copyWith(color: AppTheme.textMuted);
     final leftReserved = _countAxisWidth(context, counts);
     final labelWidth = _monthAbbreviations
-        .map((month) => _axisLabelSize(context, month).width)
+        .asMap()
+        .entries
+        .map(
+          (entry) => _axisLabelSize(
+            context,
+            '${entry.value}${_isMonthAvailable(entry.key + 1) ? '' : '*'}',
+          ).width,
+        )
         .reduce((a, b) => a > b ? a : b);
     final plotWidth = width - AppSpacing.lg * 2 - 2 - leftReserved;
     final interval =
@@ -443,7 +481,10 @@ class SectionTwoCharts extends StatelessWidget {
                 meta,
                 distanceFromEdge: 0,
               ),
-              child: Text(_monthAbbreviations[month - 1], style: style),
+              child: Text(
+                '${_monthAbbreviations[month - 1]}${_isMonthAvailable(month) ? '' : '*'}',
+                style: style,
+              ),
             );
           },
         ),

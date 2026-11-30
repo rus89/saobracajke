@@ -159,3 +159,11 @@ AAB built by Milan at 12:32 and submitted for review the same day.
   wrap, and temporal pies fit inside their chart boxes.
 - Visually checked at 320dp on `myEmu` and 1280dp on the landscape tablet. The
   widget matrix covers five widths at normal and 2× text size.
+
+### 2026-11-30 — Dashboard data coverage
+
+- The publisher's 2015 data is incomplete even though its dates span the year.
+  The dashboard excludes it as a year-over-year baseline.
+- The monthly charts use dataset date bounds for availability. A covered month
+  with no matching crashes plots zero. Months outside coverage have no points
+  and are named beneath both charts.

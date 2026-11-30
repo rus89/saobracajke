@@ -12,6 +12,8 @@ import '../../domain/repositories/traffic_repository.dart';
 
 const _keySelectedYear = 'dashboard_selected_year';
 const _keySelectedDept = 'dashboard_selected_department';
+// The publisher's 2015 records are incomplete despite spanning the year.
+const _incompleteSourceYear = 2015;
 
 /// Dashboard-only state: filters, metadata, and chart aggregates.
 class DashboardState {
@@ -70,6 +72,15 @@ class DashboardState {
   int get injuriesDelta => injuriesCount - _injuriesPrev;
   int get materialDamageDelta => materialDamageCount - _materialDamagePrev;
 
+  bool get hasComparablePreviousYear {
+    final year = selectedYear;
+    if (year == null) return false;
+    final previousYear = year - 1;
+    final firstDate = datasetInfo?.firstDate;
+    return previousYear != _incompleteSourceYear &&
+        (firstDate == null || !DateTime(previousYear).isBefore(firstDate));
+  }
+
   /// Latest year covered only partly, or null when every year is complete.
   int? get partialYear {
     final info = datasetInfo;
@@ -83,6 +94,15 @@ class DashboardState {
   /// Last month with records in the selected partial year, else null.
   int? get partialThroughMonth =>
       isSelectedYearPartial ? datasetInfo!.partialThroughMonth : null;
+
+  Set<int>? get availableChartMonths {
+    final info = datasetInfo;
+    final year = selectedYear;
+    if (info == null || year == null) return null;
+    final firstMonth = year == info.firstDate.year ? info.firstDate.month : 1;
+    final lastMonth = year == info.latestYear ? info.latestDate.month : 12;
+    return {for (var month = firstMonth; month <= lastMonth; month++) month};
+  }
 
   DashboardState copyWith({
     List<String>? departments,
@@ -172,11 +192,14 @@ class DashboardNotifier extends AsyncNotifier<DashboardState> {
     final year = current.selectedYear!;
     final dept = current.selectedDept;
     final throughMonth = current.partialThroughMonth;
+    final compare = current.hasComparablePreviousYear;
     final results = await Future.wait([
       _repo.getTotalAccidentsForYear(year, department: dept),
-      _previousYearTotal(year, dept, throughMonth),
+      compare ? _previousYearTotal(year, dept, throughMonth) : Future.value(0),
       _repo.getAccidentTypeCountsForYear(year, department: dept),
-      _previousYearTypeCounts(year, dept, throughMonth),
+      compare
+          ? _previousYearTypeCounts(year, dept, throughMonth)
+          : Future.value(<String, int>{}),
       _repo.getTopCitiesForYear(year, department: dept),
       _repo.getAccidentsBySeasonForYear(year, department: dept),
       _repo.getAccidentsByTimeOfDayForYear(year, department: dept),

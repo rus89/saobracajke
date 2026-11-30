@@ -159,6 +159,7 @@ class HomeScreen extends ConsumerWidget {
                                   state.materialDamageCount,
                               materialDamageAccidentsDelta:
                                   state.materialDamageDelta,
+                              showComparison: state.hasComparablePreviousYear,
                               comparisonNote: _comparisonNote(state),
                             ),
                           ),
@@ -169,6 +170,7 @@ class HomeScreen extends ConsumerWidget {
                               monthlyAccidents: state.monthlyAccidents,
                               typeMonthlyAccidents: state.typeMonthlyAccidents,
                               stationAccidents: state.stationAccidents,
+                              availableMonths: state.availableChartMonths,
                             ),
                           ),
                           const SectionHeader(label: 'VREMENSKA DISTRIBUCIJA'),

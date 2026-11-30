@@ -6,6 +6,9 @@ import 'package:saobracajke/core/theme/app_spacing.dart';
 import 'package:saobracajke/core/theme/app_theme.dart';
 import 'package:saobracajke/presentation/ui/widgets/delta_badge.dart';
 
+const _injuriesLabel = 'Nezgode sa povređenima';
+const _fatalitiesLabel = 'Nezgode sa poginulima';
+
 class SectionOneHeader extends StatelessWidget {
   const SectionOneHeader({
     super.key,
@@ -17,6 +20,7 @@ class SectionOneHeader extends StatelessWidget {
     required this.injuriesDelta,
     required this.materialDamageAccidents,
     required this.materialDamageAccidentsDelta,
+    required this.showComparison,
     this.comparisonNote,
   });
 
@@ -28,6 +32,7 @@ class SectionOneHeader extends StatelessWidget {
   final int injuriesDelta;
   final int materialDamageAccidents;
   final int materialDamageAccidentsDelta;
+  final bool showComparison;
 
   /// Period the deltas compare against, e.g. "jan-okt 2025" for a partial
   /// year. Null means the previous full calendar year.
@@ -41,24 +46,27 @@ class SectionOneHeader extends StatelessWidget {
         : 'vs $comparisonNote';
     return Semantics(
       label:
-          'Key metrics: $totalAccidents total accidents, trend $delta vs last year. Injuries: $injuries, Fatalities: $fatalities, Material damage: $materialDamageAccidents',
+          'Ukupno nezgoda: $totalAccidents. $_injuriesLabel: $injuries. '
+          '$_fatalitiesLabel: $fatalities. Materijalna šteta: $materialDamageAccidents.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _HeroCard(
             total: totalAccidents,
-            delta: delta,
+            delta: showComparison ? delta : null,
             comparisonLabel: comparisonLabel,
             comparisonTrailing: heroTrailing,
           ),
           const SizedBox(height: AppSpacing.sm),
           _MiniGrid(
             injuries: injuries,
-            injuriesDelta: injuriesDelta,
+            injuriesDelta: showComparison ? injuriesDelta : null,
             fatalities: fatalities,
-            fatalitiesDelta: fatalitiesDelta,
+            fatalitiesDelta: showComparison ? fatalitiesDelta : null,
             materialDamage: materialDamageAccidents,
-            materialDamageDelta: materialDamageAccidentsDelta,
+            materialDamageDelta: showComparison
+                ? materialDamageAccidentsDelta
+                : null,
             comparisonLabel: comparisonLabel,
           ),
         ],
@@ -76,7 +84,7 @@ class _HeroCard extends StatelessWidget {
   });
 
   final int total;
-  final int delta;
+  final int? delta;
   final String comparisonLabel;
   final String comparisonTrailing;
 
@@ -120,13 +128,14 @@ class _HeroCard extends StatelessWidget {
                     style: theme.textTheme.displayLarge,
                   ),
                 ),
-                const SizedBox(height: AppSpacing.sm),
-                DeltaBadge(
-                  delta: delta,
-                  trailing: comparisonTrailing,
-                  comparisonLabel: comparisonLabel,
-                  showArrow: true,
-                ),
+                if (delta case final change?) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  DeltaBadge(
+                    delta: change,
+                    trailing: comparisonTrailing,
+                    comparisonLabel: comparisonLabel,
+                  ),
+                ],
               ],
             ),
           ),
@@ -148,11 +157,11 @@ class _MiniGrid extends StatelessWidget {
   });
 
   final int injuries;
-  final int injuriesDelta;
+  final int? injuriesDelta;
   final int fatalities;
-  final int fatalitiesDelta;
+  final int? fatalitiesDelta;
   final int materialDamage;
-  final int materialDamageDelta;
+  final int? materialDamageDelta;
   final String comparisonLabel;
 
   @override
@@ -167,7 +176,7 @@ class _MiniGrid extends StatelessWidget {
             !showColumns && constraints.maxWidth >= 90 + 170 * textScale;
         final cards = [
           _MiniStat(
-            label: 'POVREĐENI',
+            label: _injuriesLabel,
             count: injuries,
             delta: injuriesDelta,
             color: AppTheme.semanticInjuries,
@@ -176,7 +185,7 @@ class _MiniGrid extends StatelessWidget {
             compact: compact,
           ),
           _MiniStat(
-            label: 'POGINULI',
+            label: _fatalitiesLabel,
             count: fatalities,
             delta: fatalitiesDelta,
             color: AppTheme.semanticFatalities,
@@ -234,7 +243,7 @@ class _MiniStat extends StatelessWidget {
 
   final String label;
   final int count;
-  final int delta;
+  final int? delta;
   final Color color;
   final IconData icon;
   final String comparisonLabel;
@@ -243,7 +252,10 @@ class _MiniStat extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final badge = DeltaBadge(delta: delta, comparisonLabel: comparisonLabel);
+    final change = delta;
+    final badge = change == null
+        ? null
+        : DeltaBadge(delta: change, comparisonLabel: comparisonLabel);
     final categoryIcon = Container(
       padding: const EdgeInsets.all(AppSpacing.sm),
       decoration: BoxDecoration(
@@ -285,8 +297,10 @@ class _MiniStat extends StatelessWidget {
                     children: [labelText, countText],
                   ),
                 ),
-                const SizedBox(width: AppSpacing.sm),
-                badge,
+                if (badge != null) ...[
+                  const SizedBox(width: AppSpacing.sm),
+                  badge,
+                ],
               ],
             )
           : Column(
@@ -301,8 +315,10 @@ class _MiniStat extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 countText,
-                const SizedBox(height: AppSpacing.sm),
-                badge,
+                if (badge != null) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  badge,
+                ],
               ],
             ),
     );

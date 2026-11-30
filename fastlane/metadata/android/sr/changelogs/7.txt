@@ -1,8 +1,8 @@
 Ažuriranje 1.3.0 — Novi podaci
 
-• Novi podaci o saobraćajnim nezgodama: obuhvat proširen na period od 2015. do 31.10.2026. (ukupno 378.795 nezgoda).
-• Dodata puna 2025. godina i 2026. godina zaključno sa oktobrom.
-• Ispravljene koordinate nezgoda iz 2024. godine — mapa za 2024. sada prikazuje nezgode na pravim lokacijama.
-• Pregled podrazumevano prikazuje poslednju kompletnu godinu (2025); 2026. je dostupna i označena kao delimična, uz poređenje sa istim periodom prethodne godine.
-• Kartica „Izvor podataka“ prikazuje obuhvat podataka (do 31.10.2026).
-• Podaci se automatski osvežavaju pri instalaciji nove verzije aplikacije.
+• Podaci do 31.10.2026: 378.795 nezgoda (2015–2026).
+• Dodata je puna 2025. godina i 2026. zaključno sa oktobrom.
+• Ispravljene su koordinate iz 2024. — mapa za 2024. sada prikazuje nezgode na pravim lokacijama.
+• Pregled otvara poslednju kompletnu godinu (2025); 2026. je označena kao delimična i poredi se sa istim periodom 2025.
+• „O aplikaciji“ prikazuje obuhvat podataka.
+• Novi podaci se osvežavaju automatski pri instalaciji ove verzije.

@@ -299,9 +299,26 @@ class SqliteTrafficRepository implements TrafficRepository {
     final List<dynamic> args = [];
 
     if (startDate != null && endDate != null) {
-      whereClause += " AND a.date_and_time BETWEEN ? AND ?";
-      args.add(startDate.toIso8601String());
-      args.add(endDate.toIso8601String());
+      final isoStart = startDate.toIso8601String();
+      final isoEnd = endDate.toIso8601String();
+      var storedStart = isoStart.replaceFirst('T', ' ');
+      if (startDate.millisecond == 0 && startDate.microsecond == 0) {
+        storedStart = storedStart.replaceFirst('.000', '');
+      }
+      whereClause += '''
+        AND (
+          (a.date_and_time BETWEEN ? AND ?
+            AND substr(a.date_and_time, 11, 1) != 'T')
+          OR (a.date_and_time BETWEEN ? AND ?
+            AND substr(a.date_and_time, 11, 1) = 'T')
+        )
+      ''';
+      args.addAll([
+        storedStart,
+        isoEnd.replaceFirst('T', ' '),
+        isoStart,
+        isoEnd,
+      ]);
     }
 
     if (department != null && department.isNotEmpty) {

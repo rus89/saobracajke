@@ -1,3 +1,5 @@
+// ABOUTME: Verifies traffic queries against an in-memory SQLite database.
+// ABOUTME: Covers accident filtering, row mapping, and dataset metadata.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:saobracajke/data/repositories/traffic_repository.dart'
     as data_repo;
@@ -97,6 +99,19 @@ void main() {
     return data_repo.SqliteTrafficRepository(databaseProvider: () async => db);
   }
 
+  Future<void> insertAccident(String id, String date) async {
+    await db.insert('accidents', {
+      'accident_id': id,
+      'date_and_time': date,
+      'latitude': 44.82,
+      'longitude': 20.46,
+      'participants': '2',
+      'department_id': 1,
+      'station_id': 1,
+      'type_id': 1,
+    });
+  }
+
   group('SqliteTrafficRepository (in-memory DB)', () {
     test('getDepartments returns names ordered by name', () async {
       final repo = createRepo();
@@ -150,6 +165,85 @@ void main() {
       expect(first.lng, 20.46);
       expect(first.participants, '2');
       expect(first.officialDesc, 'Desc');
+    });
+
+    test('getAccidents includes January 1 in the selected year', () async {
+      await insertAccident('previous-year', '2022-12-31 23:59:59');
+      await insertAccident('year-start', '2023-01-01 00:00:00');
+      await insertAccident('year-start-day', '2023-01-01 12:30:00');
+      await insertAccident('year-end', '2023-12-31 23:59:59');
+      await insertAccident('next-year', '2024-01-01 00:00:00');
+
+      final accidents = await createRepo().getAccidents(
+        startDate: DateTime(2023),
+        endDate: DateTime(2023, 12, 31, 23, 59, 59),
+      );
+
+      expect(
+        accidents.map((accident) => accident.id),
+        unorderedEquals([
+          'acc-1',
+          'acc-2',
+          'year-start',
+          'year-start-day',
+          'year-end',
+        ]),
+      );
+    });
+
+    test(
+      'getAccidents respects inclusive timestamp bounds and precision',
+      () async {
+        await db.delete('accidents');
+        for (final separator in [' ', 'T']) {
+          await insertAccident(
+            'before-$separator',
+            '2023-01-01${separator}12:00:00.123455',
+          );
+          await insertAccident(
+            'start-$separator',
+            '2023-01-01${separator}12:00:00.123456',
+          );
+          await insertAccident(
+            'end-$separator',
+            '2023-01-01${separator}12:00:00.123457',
+          );
+          await insertAccident(
+            'after-$separator',
+            '2023-01-01${separator}12:00:00.123458',
+          );
+        }
+
+        final accidents = await createRepo().getAccidents(
+          startDate: DateTime(2023, 1, 1, 12, 0, 0, 123, 456),
+          endDate: DateTime(2023, 1, 1, 12, 0, 0, 123, 457),
+        );
+
+        expect(
+          accidents.map((accident) => accident.id),
+          unorderedEquals(['start- ', 'end- ', 'start-T', 'end-T']),
+        );
+      },
+    );
+
+    test('getAccidents keeps the 1000-row cap', () async {
+      final batch = db.batch();
+      for (var index = 0; index < 1001; index++) {
+        batch.insert('accidents', {
+          'accident_id': 'cap-$index',
+          'date_and_time': '2024-01-01 00:00:00',
+          'latitude': 44.82,
+          'longitude': 20.46,
+          'department_id': 1,
+          'station_id': 1,
+          'type_id': 1,
+        });
+      }
+      await batch.commit(noResult: true);
+
+      final accidents = await createRepo().getAccidents();
+
+      expect(accidents, hasLength(1000));
     });
 
     test(

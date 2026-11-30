@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_map_marker_cluster/flutter_map_marker_cluster.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:saobracajke/core/theme/app_spacing.dart';
 import 'package:saobracajke/core/theme/app_theme.dart';
@@ -20,7 +21,10 @@ import 'package:saobracajke/presentation/ui/widgets/year_department_filter.dart'
 
 //-------------------------------------------------------------------------------
 class MapScreen extends ConsumerStatefulWidget {
-  const MapScreen({super.key});
+  const MapScreen({super.key, this.tileProvider});
+
+  @visibleForTesting
+  final TileProvider? tileProvider;
 
   @visibleForTesting
   static MapController? testMapController;
@@ -31,6 +35,8 @@ class MapScreen extends ConsumerStatefulWidget {
 
 //-------------------------------------------------------------------------------
 class _MapScreenState extends ConsumerState<MapScreen> {
+  static final _countFormat = NumberFormat.decimalPattern('sr_Latn');
+
   final MapController _mapController = MapController();
 
   //----------------------------------------------------------------------------
@@ -129,6 +135,12 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     final accidents = accidentsAsync.value ?? [];
     final markers = <Marker>[];
     for (final accident in accidents) {
+      if (!(accident.lat.abs() > 0 &&
+          accident.lat.abs() <= 85.05112878 &&
+          accident.lng.abs() > 0 &&
+          accident.lng.abs() <= 180)) {
+        continue;
+      }
       final dateLabel =
           '${accident.date.day}.${accident.date.month}.${accident.date.year}';
       markers.add(
@@ -190,6 +202,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                   ),
                   children: [
                     TileLayer(
+                      tileProvider: widget.tileProvider,
                       urlTemplate:
                           'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
                       subdomains: const ['a', 'b', 'c', 'd'],
@@ -279,25 +292,41 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                                 AppSpacing.radiusMd,
                               ),
                             ),
-                            child: YearDepartmentFilter(
-                              selectedYear: dashboardState?.selectedYear,
-                              availableYears:
-                                  dashboardState?.availableYears ?? const [],
-                              partialYear: dashboardState?.partialYear,
-                              selectedDept: dashboardState?.selectedDept,
-                              departments:
-                                  dashboardState?.departments ?? const [],
-                              onYearChanged: (year) {
-                                if (year == null) return;
-                                ref
-                                    .read(dashboardProvider.notifier)
-                                    .setYear(year);
-                              },
-                              onDepartmentChanged: (dept) {
-                                ref
-                                    .read(dashboardProvider.notifier)
-                                    .setDepartment(dept);
-                              },
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                YearDepartmentFilter(
+                                  selectedYear: dashboardState?.selectedYear,
+                                  availableYears:
+                                      dashboardState?.availableYears ??
+                                      const [],
+                                  partialYear: dashboardState?.partialYear,
+                                  selectedDept: dashboardState?.selectedDept,
+                                  departments:
+                                      dashboardState?.departments ?? const [],
+                                  onYearChanged: (year) {
+                                    if (year == null) return;
+                                    ref
+                                        .read(dashboardProvider.notifier)
+                                        .setYear(year);
+                                  },
+                                  onDepartmentChanged: (dept) {
+                                    ref
+                                        .read(dashboardProvider.notifier)
+                                        .setDepartment(dept);
+                                  },
+                                ),
+                                if (dashboardState != null &&
+                                    !dashboardAsync.isLoading &&
+                                    !dashboardAsync.hasError) ...[
+                                  const SizedBox(height: AppSpacing.xs),
+                                  Text(
+                                    'Prikazano ${_countFormat.format(markers.length)} '
+                                    'od ukupno ${_countFormat.format(dashboardState.totalAccidents)} nezgoda',
+                                    style: theme.textTheme.labelMedium,
+                                  ),
+                                ],
+                              ],
                             ),
                           ),
                         ),

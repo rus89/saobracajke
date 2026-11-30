@@ -1,6 +1,7 @@
-// ABOUTME: Widget tests for the map screen accident list error state.
-// ABOUTME: Verifies error display and retry behavior when accident data fails to load.
+// ABOUTME: Widget tests for the map screen's accident coverage and load states.
+// ABOUTME: Verifies the coverage count, error display, and retry behavior.
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:saobracajke/core/di/repository_providers.dart';
@@ -18,11 +19,44 @@ void main() {
     _prefs = await SharedPreferences.getInstance();
   });
 
+  testWidgets('shows plotted records out of the filtered year total', (
+    tester,
+  ) async {
+    AccidentModel accidentAt(double latitude) => AccidentModel(
+      id: latitude.toString(),
+      department: 'Dept1',
+      station: 'Station1',
+      type: 'Sa povredjenim',
+      date: DateTime(2023, 6, 1),
+      lat: latitude,
+      lng: 21,
+      participants: '',
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          repositoryProvider.overrideWithValue(
+            _FakeMapRepository(
+              accidents: [accidentAt(44), accidentAt(0), accidentAt(90)],
+              total: 33415,
+            ),
+          ),
+          sharedPreferencesProvider.overrideWithValue(_prefs),
+        ],
+        child: MaterialApp(home: MapScreen(tileProvider: _BlankTileProvider())),
+      ),
+    );
+    await _waitForAccidentsToSettle(tester);
+
+    expect(find.text('Prikazano 1 od ukupno 33.415 nezgoda'), findsOneWidget);
+  });
+
   group('MapScreen accident list error state', () {
     testWidgets(
       'shows error message and retry when accident list fails to load',
       (WidgetTester tester) async {
-        final fakeRepo = _FakeRepoGetAccidentsAlwaysThrows();
+        final fakeRepo = _FakeMapRepository();
         await tester.pumpWidget(
           ProviderScope(
             overrides: [
@@ -41,7 +75,7 @@ void main() {
     );
 
     testWidgets('retry button triggers reload', (WidgetTester tester) async {
-      final fakeRepo = _FakeRepoGetAccidentsAlwaysThrows();
+      final fakeRepo = _FakeMapRepository();
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -71,7 +105,18 @@ Future<void> _waitForAccidentsToSettle(WidgetTester tester) async {
   }
 }
 
-class _FakeRepoGetAccidentsAlwaysThrows implements TrafficRepository {
+class _BlankTileProvider extends TileProvider {
+  @override
+  ImageProvider getImage(TileCoordinates coordinates, TileLayer options) =>
+      MemoryImage(TileProvider.transparentImage);
+}
+
+class _FakeMapRepository implements TrafficRepository {
+  _FakeMapRepository({this.accidents, this.total = 10});
+
+  final List<AccidentModel>? accidents;
+  final int total;
+
   @override
   Future<DatasetInfo?> getDatasetInfo() async => null;
 
@@ -83,7 +128,7 @@ class _FakeRepoGetAccidentsAlwaysThrows implements TrafficRepository {
 
   @override
   Future<int> getTotalAccidentsForYear(int year, {String? department}) async =>
-      10;
+      total;
 
   @override
   Future<Map<String, int>> getAccidentTypeCountsForYear(
@@ -141,6 +186,6 @@ class _FakeRepoGetAccidentsAlwaysThrows implements TrafficRepository {
     String? station,
     String? keyword,
   }) async {
-    throw Exception('Load failed');
+    return accidents ?? (throw Exception('Load failed'));
   }
 }

@@ -61,7 +61,8 @@ Use `production_status` to follow the release through review and publication.
 Done in Google Play Console, not in the repo:
 
 - Short and full description, screenshots, feature graphic, app icon (icon is in the app as `@mipmap/launcher_icon`).
-- Content rating, privacy policy URL if required, target audience.
+- Content rating and target audience.
+- [Serbia Open Data privacy policy](https://rus89.github.io/serbia-open-data-website/privacy.html).
 
 ## Data asset
 

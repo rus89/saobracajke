@@ -207,3 +207,5 @@ AAB built by Milan at 12:32 and submitted for review the same day.
   [Google Play's guidance](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en)
   ties the data type to actual use. Establish how each provider uses request
   IPs and whether the sharing exemption applies before changing the declaration.
+- Use the [Serbia Open Data privacy policy](https://rus89.github.io/serbia-open-data-website/privacy.html)
+  for the in-app link and the Play Store listing.

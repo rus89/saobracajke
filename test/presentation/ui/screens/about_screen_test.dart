@@ -201,12 +201,11 @@ void main() {
   });
 
   group('privacyPolicyUrl', () {
-    test('points at the public Serbia Open Data site over HTTPS', () {
-      final uri = Uri.parse(privacyPolicyUrl);
-
-      expect(uri.scheme, 'https');
-      expect(uri.host, 'sites.google.com');
-      expect(uri.path, '/view/serbiaopendata/home');
+    test('points directly to the canonical privacy policy over HTTPS', () {
+      expect(
+        privacyPolicyUrl,
+        'https://rus89.github.io/serbia-open-data-website/privacy.html',
+      );
     });
   });
 
@@ -258,10 +257,7 @@ void main() {
   group('isExternalHttpUrl', () {
     test('accepts https URLs', () {
       expect(isExternalHttpUrl('https://example.com'), isTrue);
-      expect(
-        isExternalHttpUrl('https://sites.google.com/view/serbiaopendata/home'),
-        isTrue,
-      );
+      expect(isExternalHttpUrl(privacyPolicyUrl), isTrue);
     });
 
     test('accepts http URLs', () {

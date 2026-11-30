@@ -18,7 +18,7 @@ const String playStoreUrl =
 
 @visibleForTesting
 const String privacyPolicyUrl =
-    'https://sites.google.com/view/serbiaopendata/home';
+    'https://rus89.github.io/serbia-open-data-website/privacy.html';
 
 @visibleForTesting
 bool shouldShowRateTile({bool isWeb = kIsWeb}) => !isWeb;

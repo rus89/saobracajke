@@ -51,3 +51,9 @@ app.*.map.json
 
 # Play Store screenshot pipeline raw output
 assets/screenshots/raw/
+
+# Fastlane and Bundler
+/.bundle/
+/vendor/bundle/
+/fastlane/README.md
+/fastlane/report.xml

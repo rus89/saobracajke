@@ -35,26 +35,19 @@ void main() {
           expect(progressFinder, findsAtLeastNWidgets(1));
         }
 
-        // Wait for DB init and navigation to complete (up to 30 seconds).
-        await tester.pumpAndSettle(const Duration(seconds: 30));
-
-        // After bootstrap, BottomNavigationBar should be visible.
-        expect(find.byType(BottomNavigationBar), findsOneWidget);
+        await _waitFor(tester, find.byType(BottomNavigationBar));
       },
     );
 
-    testWidgets(
-      'no error banner shown after successful launch',
-      (tester) async {
-        app.main();
-        await tester.pumpAndSettle(const Duration(seconds: 30));
+    testWidgets('no error banner shown after successful launch', (
+      tester,
+    ) async {
+      app.main();
+      await _waitFor(tester, find.byType(BottomNavigationBar));
 
-        // No retry button from the splash error screen.
-        expect(find.text('Pokušaj ponovo'), findsNothing);
-        // Main scaffold is present.
-        expect(find.byType(BottomNavigationBar), findsOneWidget);
-      },
-    );
+      // No retry button from the splash error screen.
+      expect(find.text('Pokušaj ponovo'), findsNothing);
+    });
   });
 
   // ---------------------------------------------------------------------------
@@ -65,94 +58,78 @@ void main() {
       'year filter dropdown is present and at least one stat value is rendered',
       (tester) async {
         app.main();
-        // Wait for splash + DB init.
-        await tester.pumpAndSettle(const Duration(seconds: 30));
-        // Wait for dashboard async data load.
-        await tester.pumpAndSettle(const Duration(seconds: 15));
+        await _waitFor(tester, find.text('UKUPNO NESREĆA'));
 
         // YearDepartmentFilter chip is always present when loaded.
         expect(find.byType(YearDepartmentFilter), findsOneWidget);
-
-        // The "UKUPNO NESREĆA" label appears in the SectionOneHeader card.
-        expect(find.text('UKUPNO NESREĆA'), findsOneWidget);
 
         // No MaterialBanner error is showing.
         expect(find.byType(MaterialBanner), findsNothing);
       },
     );
 
-    testWidgets(
-      'section 1 header is rendered after data loads',
-      (tester) async {
-        app.main();
-        await tester.pumpAndSettle(const Duration(seconds: 30));
-        await tester.pumpAndSettle(const Duration(seconds: 15));
+    testWidgets('section 1 header is rendered after data loads', (
+      tester,
+    ) async {
+      app.main();
+      await _waitFor(tester, find.byType(YearDepartmentFilter));
 
-        // Scroll the dashboard body until the section header is visible.
-        await tester.scrollUntilVisible(
-          find.text('KLJUČNI POKAZATELJI'),
-          200,
-          scrollable: find.byType(Scrollable).first,
-        );
-        expect(find.text('KLJUČNI POKAZATELJI'), findsOneWidget);
-      },
-    );
+      // Scroll the dashboard body until the section header is visible.
+      await tester.scrollUntilVisible(
+        find.text('KLJUČNI POKAZATELJI'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('KLJUČNI POKAZATELJI'), findsOneWidget);
+    });
   });
 
   // ---------------------------------------------------------------------------
   // Flow 3: Tab navigation
   // ---------------------------------------------------------------------------
   group('Tab navigation', () {
-    testWidgets(
-      'tapping Map tab shows map screen app bar title',
-      (tester) async {
-        app.main();
-        await tester.pumpAndSettle(const Duration(seconds: 30));
+    testWidgets('tapping Map tab shows map screen app bar title', (
+      tester,
+    ) async {
+      app.main();
+      await _waitFor(tester, find.byType(BottomNavigationBar));
 
-        // Tap the Map tab (label 'Mapa').
-        await tester.tap(find.text('Mapa'));
-        await tester.pumpAndSettle(const Duration(seconds: 15));
+      // Tap the Map tab (label 'Mapa').
+      await tester.tap(find.text('Mapa'));
+      await _waitFor(tester, find.text('Mapa Nesreća'));
+    });
 
-        // The MapScreen AppBar title.
-        expect(find.text('Mapa Nesreća'), findsOneWidget);
-      },
-    );
+    testWidgets('tapping About tab shows about screen static content', (
+      tester,
+    ) async {
+      app.main();
+      await _waitFor(tester, find.byType(BottomNavigationBar));
 
-    testWidgets(
-      'tapping About tab shows about screen static content',
-      (tester) async {
-        app.main();
-        await tester.pumpAndSettle(const Duration(seconds: 30));
+      // Tap the About tab (label 'O aplikaciji').
+      await tester.tap(find.text('O aplikaciji'));
+      await _waitFor(tester, find.text('Izvor podataka'));
 
-        // Tap the About tab (label 'O aplikaciji').
-        await tester.tap(find.text('O aplikaciji'));
-        await tester.pumpAndSettle();
-
-        // AboutScreen AppBar title and key static content are present.
-        expect(find.text('O aplikaciji'), findsAtLeastNWidgets(1));
-        expect(find.text('Izvor podataka'), findsOneWidget);
-        expect(find.text('Napomena'), findsOneWidget);
-        expect(find.text('Kontakt'), findsOneWidget);
-      },
-    );
+      // AboutScreen AppBar title and key static content are present.
+      expect(find.text('O aplikaciji'), findsAtLeastNWidgets(1));
+      expect(find.text('Napomena'), findsOneWidget);
+      expect(find.text('Prijavite grešku ili predlog'), findsOneWidget);
+    });
 
     testWidgets(
       'navigating back to Dashboard tab preserves dashboard content',
       (tester) async {
         app.main();
-        await tester.pumpAndSettle(const Duration(seconds: 30));
-        await tester.pumpAndSettle(const Duration(seconds: 15));
+        await _waitFor(tester, find.byType(YearDepartmentFilter));
 
         // Navigate to About tab.
         await tester.tap(find.text('O aplikaciji'));
-        await tester.pumpAndSettle();
+        await _waitFor(tester, find.text('Izvor podataka'));
 
         // Navigate back to Dashboard tab.
         await tester.tap(find.text('Pregled'));
-        await tester.pumpAndSettle();
+        await _waitFor(tester, find.byType(YearDepartmentFilter));
 
         // IndexedStack preserves state — dashboard content is still visible.
-        expect(find.byType(YearDepartmentFilter), findsOneWidget);
         expect(find.byType(MaterialBanner), findsNothing);
       },
     );
@@ -162,45 +139,32 @@ void main() {
   // Flow 4: Year filter change
   // ---------------------------------------------------------------------------
   group('Year filter change', () {
-    testWidgets(
-      'selecting a different year reloads dashboard without error',
-      (tester) async {
-        app.main();
-        await tester.pumpAndSettle(const Duration(seconds: 30));
-        await tester.pumpAndSettle(const Duration(seconds: 15));
+    testWidgets('selecting a different year reloads dashboard without error', (
+      tester,
+    ) async {
+      app.main();
+      await _waitFor(tester, find.text('UKUPNO NESREĆA'));
 
-        // Confirm dashboard data is loaded.
-        expect(find.text('UKUPNO NESREĆA'), findsOneWidget);
-
-        // Open the year dropdown chip scoped to the filter widget.
-        final yearDropdown = find.descendant(
-          of: find.byType(YearDepartmentFilter),
-          matching: find.byType(DropdownButton<int>),
-        );
-        await tester.tap(yearDropdown);
-        await tester.pumpAndSettle();
-
-        // Find all visible DropdownMenuItem<int> options in the overlay.
-        final menuItems = find.byType(DropdownMenuItem<int>);
-        final itemCount = menuItems.evaluate().length;
-
-        if (itemCount > 1) {
-          // Tap the second year option (differs from the default first).
-          await tester.tap(menuItems.at(1));
-          await tester.pumpAndSettle(const Duration(seconds: 15));
-
-          // Data should still be present after filter change — no error.
-          expect(find.text('UKUPNO NESREĆA'), findsOneWidget);
-          expect(find.byType(MaterialBanner), findsNothing);
-        } else {
-          // Only one year available in this dataset build — close overlay.
-          await tester.tapAt(Offset.zero);
-          await tester.pumpAndSettle();
-          // Dashboard unchanged.
-          expect(find.text('UKUPNO NESREĆA'), findsOneWidget);
-        }
-      },
-    );
+      // Open the year dropdown chip scoped to the filter widget.
+      final yearDropdown = find.descendant(
+        of: find.byType(YearDepartmentFilter),
+        matching: find.byType(DropdownButton<int>),
+      );
+      final dropdown = tester.widget<DropdownButton<int>>(yearDropdown);
+      final nextYear = dropdown.items!
+          .firstWhere((item) => item.value != dropdown.value)
+          .value!;
+      await tester.tap(yearDropdown);
+      final option = find.text('$nextYear').hitTestable();
+      await _waitFor(tester, option);
+      await tester.tap(option.last);
+      await _waitFor(
+        tester,
+        find.textContaining('Saobraćajne nezgode · $nextYear'),
+      );
+      await _waitFor(tester, find.text('UKUPNO NESREĆA'));
+      expect(find.byType(MaterialBanner), findsNothing);
+    });
   });
 
   group('Map coverage and accident details', () {
@@ -250,12 +214,14 @@ void main() {
         expect(count, greaterThan(0));
         expect(count, lessThan(33415));
 
-        final pins = find.descendant(
-          of: find.byType(FlutterMap),
-          matching: find.bySemanticsLabel(RegExp(r'\d+\.\d+\.2025')),
-        );
-        await _waitFor(tester, pins.hitTestable().first);
-        await tester.tap(pins.hitTestable().first);
+        final pins = find
+            .descendant(
+              of: find.byType(FlutterMap),
+              matching: find.bySemanticsLabel(RegExp(r'\d+\.\d+\.2025')),
+            )
+            .hitTestable();
+        await _waitFor(tester, pins);
+        await tester.tap(pins.first);
         await _waitFor(tester, find.byType(AccidentDetailSheet));
         final accident = tester
             .widget<AccidentDetailSheet>(find.byType(AccidentDetailSheet))
@@ -293,8 +259,6 @@ void main() {
     });
     await prefs.setInt(yearKey, 2025);
     await prefs.setString(departmentKey, 'BEOGRAD');
-    final semantics = tester.ensureSemantics();
-    addTearDown(semantics.dispose);
 
     app.main();
     await _waitFor(tester, find.byType(BottomNavigationBar));
@@ -320,11 +284,13 @@ void main() {
     }
     await _waitFor(tester, find.text('Ukupno nezgoda: 10'));
 
-    final row = find.bySemanticsLabel(
-      RegExp(r'^Materijalna šteta, \d+\.1\.2025, .*BEOGRAD, BARAJEVO$'),
-    );
-    await _waitFor(tester, row.hitTestable().first);
-    await tester.tap(row.hitTestable().first);
+    final row = find
+        .bySemanticsLabel(
+          RegExp(r'^Materijalna šteta, \d+\.1\.2025, .*BEOGRAD, BARAJEVO$'),
+        )
+        .hitTestable();
+    await _waitFor(tester, row);
+    await tester.tap(row.first);
     await _waitFor(tester, find.byType(AccidentDetailSheet));
     final crash = tester
         .widget<AccidentDetailSheet>(find.byType(AccidentDetailSheet))

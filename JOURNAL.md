@@ -209,3 +209,16 @@ AAB built by Milan at 12:32 and submitted for review the same day.
   IPs and whether the sharing exemption applies before changing the declaration.
 - Use the [Serbia Open Data privacy policy](https://rus89.github.io/serbia-open-data-website/privacy.html)
   for the in-app link and the Play Store listing.
+
+### 2026-11-30 — Review fixes
+
+- A readable database without metadata derives coverage from its accident
+  dates. The dashboard compares January–November 2025 with the same months
+  of 2024 when it falls back to the previous bundle.
+- The offline list retains loaded pages and scroll position while the map is
+  visible. Filter changes discard results for the previous selection.
+- The builder and verifier check workbook size and SHA1 before parsing.
+  The builder keeps the previous output in place until the atomic rename.
+- Android integration tests poll for the expected UI during database and
+  tile work. Screenshot capture pumps frames while tiles load and waits for
+  a tappable pin before opening the detail sheet.

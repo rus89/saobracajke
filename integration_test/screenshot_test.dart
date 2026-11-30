@@ -8,6 +8,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:saobracajke/main.dart' as app;
 import 'package:saobracajke/presentation/ui/screens/map_screen.dart';
+import 'package:saobracajke/presentation/ui/widgets/map/accident_detail_sheet.dart';
 import 'package:saobracajke/presentation/ui/widgets/year_department_filter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -100,12 +101,13 @@ void main() {
     await settleForScreenshot(tester);
     await binding.takeScreenshot('03_dashboard_charts');
 
-    // 8. Screenshot 4: Map tab overview. flutter_map setState-loops on tile
-    //    loads, so pumpAndSettle never returns. A fixed 15 s delay is sized
-    //    for the largest tablet viewport; 5 s leaves pixel_tablet gray.
+    // 8. Screenshot 4: Map tab overview. Render frames for incoming tiles
+    //    during the 15-second load window for larger viewports.
     await tester.tap(find.byIcon(Icons.map_outlined));
     await tester.pump(const Duration(milliseconds: 300));
-    await Future.delayed(const Duration(seconds: 15));
+    for (var frame = 0; frame < 15; frame++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
     await settleForScreenshot(tester);
     await binding.takeScreenshot('04_map');
 
@@ -121,18 +123,19 @@ void main() {
     }
     controller.move(const LatLng(44.8176, 20.4633), 16);
     await tester.pump(const Duration(milliseconds: 500));
-    await Future.delayed(const Duration(seconds: 12));
-    await tester.pump();
 
     final markers = find.descendant(
       of: find.byType(FlutterMap),
       matching: find.bySemanticsLabel(_datePattern),
-    );
-    if (markers.evaluate().isEmpty) {
-      fail('No individual markers in viewport at Belgrade zoom 16.');
+    ).hitTestable();
+    for (var attempt = 0; attempt < 120; attempt++) {
+      await tester.pump(const Duration(milliseconds: 250));
+      if (markers.evaluate().isNotEmpty) break;
     }
-    await tester.tap(markers.first, warnIfMissed: false);
-    await tester.pumpAndSettle();
+    expect(markers, findsWidgets, reason: 'No tappable pins at Belgrade zoom 16.');
+    await tester.tap(markers.first);
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.byType(AccidentDetailSheet), findsOneWidget);
     await settleForScreenshot(tester);
     await binding.takeScreenshot('05_map_detail');
   });

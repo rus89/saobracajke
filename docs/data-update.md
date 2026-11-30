@@ -22,7 +22,7 @@ Everything here was executed end-to-end on 2026-11-30 for the `2026-11` bundle
 | `docs/data-update.md` | yes | This document. |
 | `build/data/sources/` | no (gitignored) | Downloaded xlsx files. |
 | `build/data/serbian_traffic.db` | no | Built, unzipped database. |
-| `build/data/serbian_traffic.db.zip` | no | Built asset; the lead copies it to `assets/db/serbian_traffic.db.zip`. |
+| `build/data/serbian_traffic.db.zip` | no | Built asset; after review, copy it to `assets/db/serbian_traffic.db.zip`. |
 | `build/data/logs/` | no | Command logs from the last build. |
 
 `/build/` is already in `.gitignore`, so downloads, the 94 MB DB and the zip never enter git.
@@ -60,7 +60,7 @@ unzip -Z1 serbian_traffic.db.zip        # must print exactly: serbian_traffic.db
 cd -
 ```
 
-The lead then reviews the output and copies `build/data/serbian_traffic.db.zip` to
+Review the output, then copy `build/data/serbian_traffic.db.zip` to
 `assets/db/serbian_traffic.db.zip`. Nothing in this pipeline touches `assets/`, `lib/`,
 `test/`, `pubspec.yaml` or git history.
 
@@ -128,7 +128,7 @@ annual 2026 file (as happened with `nez-opendata-2025-20260125.xlsx`).
    after a first build.
 4. Run the four commands from §2. Fix data, not checks: do not loosen a failing check to make
    it pass.
-5. Update the fixture table and hashes in §3, then hand the zip to the lead.
+5. Update the fixture table and hashes in §3, then copy the zip into `assets/db/`.
 6. App side: set `kAssetDataVersion` in `lib/core/services/dataset_version.dart` to the new
    `dataset_version`. `verify_db.py` check 10 fails when the two disagree, so run step 3 after
    the bump. The About screen and the partial-year logic read `dataset_meta` at runtime.

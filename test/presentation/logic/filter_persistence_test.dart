@@ -3,6 +3,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:saobracajke/core/di/repository_providers.dart';
+import 'package:saobracajke/domain/models/accident_map_cluster.dart';
 import 'package:saobracajke/domain/models/accident_model.dart';
 import 'package:saobracajke/domain/models/dataset_info.dart';
 import 'package:saobracajke/domain/repositories/traffic_repository.dart';
@@ -144,6 +145,21 @@ void main() {
 }
 
 class _FakeRepo implements TrafficRepository {
+  @override
+  Future<List<AccidentMapCluster>> getAccidentMapClusters(
+    int year, {
+    String? department,
+    required double cellSize,
+    AccidentMapBounds? bounds,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<List<AccidentModel>> getAccidentMapPins(
+    int year, {
+    String? department,
+    required AccidentMapBounds bounds,
+  }) => throw UnimplementedError();
+
   @override
   Future<DatasetInfo?> getDatasetInfo() async => null;
 

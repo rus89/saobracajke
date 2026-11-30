@@ -1,9 +1,12 @@
+// ABOUTME: Tests dashboard loading, shared accident filters, and year comparisons.
+// ABOUTME: Uses repository fakes to verify asynchronous state and error handling.
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:saobracajke/core/di/repository_providers.dart';
 import 'package:saobracajke/domain/accident_types.dart';
+import 'package:saobracajke/domain/models/accident_map_cluster.dart';
 import 'package:saobracajke/domain/models/accident_model.dart';
 import 'package:saobracajke/domain/models/dataset_info.dart';
 import 'package:saobracajke/domain/repositories/traffic_repository.dart';
@@ -425,37 +428,44 @@ void main() {
     );
   });
 
-  group('accidentsProvider', () {
-    late FakeTrafficRepository fakeRepo;
+  group('accidentMapProvider', () {
     late ProviderContainer container;
 
-    setUp(() async {
-      fakeRepo = FakeTrafficRepository();
+    setUp(() {
       container = ProviderContainer(
         overrides: [
-          repositoryProvider.overrideWithValue(fakeRepo),
-          sharedPreferencesProvider.overrideWithValue(await _mockPrefs()),
+          repositoryProvider.overrideWithValue(FakeTrafficRepository()),
         ],
       );
     });
 
     tearDown(() => container.dispose());
 
-    Future<void> waitForDashboardInit() async {
-      container.read(dashboardProvider);
-      for (var i = 0; i < 100; i++) {
-        await Future.delayed(const Duration(milliseconds: 20));
-        final asyncVal = container.read(dashboardProvider);
-        if (asyncVal.hasValue && !asyncVal.isLoading) return;
-      }
-      throw StateError('Timeout waiting for dashboard init');
-    }
+    test('requests weighted clusters for an overview', () async {
+      final data = await container.read(
+        accidentMapProvider((
+          year: 2023,
+          department: null,
+          viewport: (cellSize: 0.5, bounds: null),
+        )).future,
+      );
+      expect(data.clusters.single.count, 3);
+      expect(data.pins, isEmpty);
+    });
 
-    test('populates accidents list from current dashboard filters', () async {
-      await waitForDashboardInit();
-      final accidents = await container.read(accidentsProvider.future);
-      expect(accidents.length, 1);
-      expect(accidents.first.id, 'test-id');
+    test('requests individual pins inside the detail viewport', () async {
+      final data = await container.read(
+        accidentMapProvider((
+          year: 2023,
+          department: 'Dept1',
+          viewport: (
+            cellSize: null,
+            bounds: (north: 45, south: 43, east: 21, west: 19),
+          ),
+        )).future,
+      );
+      expect(data.pins.single.id, 'test-id');
+      expect(data.clusters, isEmpty);
     });
   });
 }
@@ -543,6 +553,21 @@ class SlowFakeTrafficRepository extends FakeTrafficRepository {
 }
 
 class FakeTrafficRepository implements TrafficRepository {
+  @override
+  Future<List<AccidentMapCluster>> getAccidentMapClusters(
+    int year, {
+    String? department,
+    required double cellSize,
+    AccidentMapBounds? bounds,
+  }) async => const [AccidentMapCluster(lat: 44, lng: 20, count: 3)];
+
+  @override
+  Future<List<AccidentModel>> getAccidentMapPins(
+    int year, {
+    String? department,
+    required AccidentMapBounds bounds,
+  }) => getAccidents();
+
   final List<int> getTotalAccidentsForYearCalls = [];
   DatasetInfo? datasetInfo;
 

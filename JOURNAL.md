@@ -128,3 +128,16 @@ AAB built by Milan at 12:32 and submitted for review the same day.
   deobfuscation.
 - Outstanding: production rollout after review approval, and watch the first launch after
   upgrade (the 94 MB DB is re-extracted once because the dataset version changed).
+
+### 2026-11-30 — Map coverage by selected year
+
+- Map overview uses weighted SQLite clusters over the selected year and police
+  department. At zoom 15 and above, it loads individual accidents inside the
+  viewport. The overview count includes all plottable matches. Area counts
+  show the records covered by the area query, against the same filtered total.
+- Use half-open year boundaries against `idx_date`. Bundled timestamps have a
+  space separator, so ISO `T` bounds used by the capped query had skipped January 1.
+  Preserve separate rows with repeated external accident IDs. Four 2024 rows
+  lack coordinates and remain in the total.
+- Verified weighted coverage and pin details against the bundled database on an
+  Android emulator, using the 33,415 records for 2025 and a Belgrade viewport.

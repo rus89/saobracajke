@@ -14,7 +14,6 @@ const _keySelectedYear = 'dashboard_selected_year';
 const _keySelectedDept = 'dashboard_selected_department';
 
 /// Dashboard-only state: filters, metadata, and chart aggregates.
-/// Map/list accident list is held by [accidentsProvider].
 class DashboardState {
   const DashboardState({
     this.departments = const [],
@@ -130,8 +129,7 @@ class DashboardState {
   }
 }
 
-/// Manages dashboard filters and aggregates only. Does not load accident list;
-/// [accidentsProvider] reacts to filter changes and loads map/list data.
+/// Manages dashboard aggregates and the filters shared with the map.
 class DashboardNotifier extends AsyncNotifier<DashboardState> {
   late final TrafficRepository _repo;
   late final SharedPreferences _prefs;

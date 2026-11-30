@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:saobracajke/core/di/repository_providers.dart';
 import 'package:saobracajke/domain/accident_types.dart';
+import 'package:saobracajke/domain/models/accident_map_cluster.dart';
 import 'package:saobracajke/domain/models/accident_model.dart';
 import 'package:saobracajke/domain/models/dataset_info.dart';
 import 'package:saobracajke/domain/repositories/traffic_repository.dart';
@@ -443,6 +444,21 @@ Future<void> _waitForSettle(WidgetTester tester) async {
 /// Uses Completers so no timers are left pending after test teardown.
 class _SlowRepo implements TrafficRepository {
   @override
+  Future<List<AccidentMapCluster>> getAccidentMapClusters(
+    int year, {
+    String? department,
+    required double cellSize,
+    AccidentMapBounds? bounds,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<List<AccidentModel>> getAccidentMapPins(
+    int year, {
+    String? department,
+    required AccidentMapBounds bounds,
+  }) => throw UnimplementedError();
+
+  @override
   Future<DatasetInfo?> getDatasetInfo() async => null;
 
   @override
@@ -515,6 +531,21 @@ class _SlowRepo implements TrafficRepository {
 
 /// Repo that always throws — puts the notifier in error state.
 class _FailingRepo implements TrafficRepository {
+  @override
+  Future<List<AccidentMapCluster>> getAccidentMapClusters(
+    int year, {
+    String? department,
+    required double cellSize,
+    AccidentMapBounds? bounds,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<List<AccidentModel>> getAccidentMapPins(
+    int year, {
+    String? department,
+    required AccidentMapBounds bounds,
+  }) => throw UnimplementedError();
+
   @override
   Future<DatasetInfo?> getDatasetInfo() async => null;
 
@@ -590,6 +621,21 @@ class _FailingRepo implements TrafficRepository {
 
 /// Repo returning realistic sample data for all dashboard queries.
 class _FakeRepo implements TrafficRepository {
+  @override
+  Future<List<AccidentMapCluster>> getAccidentMapClusters(
+    int year, {
+    String? department,
+    required double cellSize,
+    AccidentMapBounds? bounds,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<List<AccidentModel>> getAccidentMapPins(
+    int year, {
+    String? department,
+    required AccidentMapBounds bounds,
+  }) => throw UnimplementedError();
+
   @override
   Future<DatasetInfo?> getDatasetInfo() async => null;
 

@@ -1,10 +1,15 @@
 // ABOUTME: End-to-end integration tests for critical user flows in the traffic accidents app.
 // ABOUTME: Tests run on a real device/emulator using the real bundled SQLite database — no mocks.
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:saobracajke/main.dart' as app;
+import 'package:saobracajke/presentation/ui/screens/map_screen.dart';
+import 'package:saobracajke/presentation/ui/widgets/map/accident_detail_sheet.dart';
 import 'package:saobracajke/presentation/ui/widgets/year_department_filter.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -197,4 +202,86 @@ void main() {
       },
     );
   });
+
+  group('Map coverage and accident details', () {
+    testWidgets(
+      'shows the full 2025 overview and individual accidents in Belgrade',
+      (tester) async {
+        final prefs = await SharedPreferences.getInstance();
+        const yearKey = 'dashboard_selected_year';
+        const departmentKey = 'dashboard_selected_department';
+        final savedYear = prefs.getInt(yearKey);
+        final savedDepartment = prefs.getString(departmentKey);
+        addTearDown(() async {
+          if (savedYear == null) {
+            await prefs.remove(yearKey);
+          } else {
+            await prefs.setInt(yearKey, savedYear);
+          }
+          if (savedDepartment == null) {
+            await prefs.remove(departmentKey);
+          } else {
+            await prefs.setString(departmentKey, savedDepartment);
+          }
+        });
+        await prefs.setInt(yearKey, 2025);
+        await prefs.remove(departmentKey);
+
+        app.main();
+        await _waitFor(tester, find.byType(BottomNavigationBar));
+        await tester.tap(find.text('Mapa'));
+        await _waitFor(
+          tester,
+          find.text('Prikazano 33.415 od ukupno 33.415 nezgoda'),
+        );
+
+        final controller = MapScreen.testMapController;
+        expect(controller, isNotNull);
+        controller!.move(const LatLng(44.8176, 20.4633), 16);
+        final areaPattern = RegExp(
+          r'^U ovoj oblasti ([\d.]+) od ukupno 33\.415 nezgoda$',
+        );
+        final areaCount = find.textContaining(areaPattern);
+        await _waitFor(tester, areaCount);
+        final countText = tester.widget<Text>(areaCount).data!;
+        final count = int.parse(
+          areaPattern.firstMatch(countText)!.group(1)!.replaceAll('.', ''),
+        );
+        expect(count, greaterThan(0));
+        expect(count, lessThan(33415));
+
+        final pins = find.descendant(
+          of: find.byType(FlutterMap),
+          matching: find.bySemanticsLabel(RegExp(r'\d+\.\d+\.2025')),
+        );
+        await _waitFor(tester, pins.hitTestable().first);
+        await tester.tap(pins.hitTestable().first);
+        await _waitFor(tester, find.byType(AccidentDetailSheet));
+        final accident = tester
+            .widget<AccidentDetailSheet>(find.byType(AccidentDetailSheet))
+            .accident;
+        expect(accident.date.year, 2025);
+        expect(
+          controller.camera.visibleBounds.contains(
+            LatLng(accident.lat, accident.lng),
+          ),
+          isTrue,
+        );
+      },
+    );
+  });
+}
+
+Future<void> _waitFor(WidgetTester tester, Finder finder) async {
+  // Native database reads and map tiles can schedule frames independently.
+  // Poll the expected UI without requiring the map to stop scheduling frames.
+  for (var attempt = 0; attempt < 120; attempt++) {
+    await tester.pump(const Duration(milliseconds: 250));
+    if (finder.evaluate().isNotEmpty) return;
+  }
+  expect(
+    finder,
+    findsWidgets,
+    reason: 'Expected UI did not appear in 30 seconds.',
+  );
 }

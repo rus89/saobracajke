@@ -40,8 +40,8 @@ void main() {
             CREATE TABLE accidents (
               accident_id TEXT NOT NULL,
               date_and_time TEXT NOT NULL,
-              latitude REAL NOT NULL,
-              longitude REAL NOT NULL,
+              latitude REAL,
+              longitude REAL,
               participants TEXT,
               official_desc TEXT,
               department_id INTEGER NOT NULL,
@@ -99,14 +99,20 @@ void main() {
     return data_repo.SqliteTrafficRepository(databaseProvider: () async => db);
   }
 
-  Future<void> insertAccident(String id, String date) async {
+  Future<void> insertAccident(
+    String id,
+    String date, {
+    double? lat = 44.82,
+    double? lng = 20.46,
+    int departmentId = 1,
+  }) async {
     await db.insert('accidents', {
       'accident_id': id,
       'date_and_time': date,
-      'latitude': 44.82,
-      'longitude': 20.46,
+      'latitude': lat,
+      'longitude': lng,
       'participants': '2',
-      'department_id': 1,
+      'department_id': departmentId,
       'station_id': 1,
       'type_id': 1,
     });
@@ -226,24 +232,250 @@ void main() {
       },
     );
 
-    test('getAccidents keeps the 1000-row cap', () async {
-      final batch = db.batch();
-      for (var index = 0; index < 1001; index++) {
-        batch.insert('accidents', {
-          'accident_id': 'cap-$index',
-          'date_and_time': '2024-01-01 00:00:00',
-          'latitude': 44.82,
-          'longitude': 20.46,
-          'department_id': 1,
-          'station_id': 1,
-          'type_id': 1,
-        });
-      }
-      await batch.commit(noResult: true);
+    test(
+      'map queries include over 1000 rows while getAccidents stays capped',
+      () async {
+        final batch = db.batch();
+        for (var index = 0; index < 1001; index++) {
+          batch.insert('accidents', {
+            'accident_id': 'cap-$index',
+            'date_and_time': '2024-01-01 00:00:00',
+            'latitude': 44.82,
+            'longitude': 20.46,
+            'department_id': 1,
+            'station_id': 1,
+            'type_id': 1,
+          });
+        }
+        await batch.commit(noResult: true);
 
-      final accidents = await createRepo().getAccidents();
+        final accidents = await createRepo().getAccidents();
+        final clusters = await createRepo().getAccidentMapClusters(
+          2024,
+          cellSize: 1,
+        );
+        final pins = await createRepo().getAccidentMapPins(
+          2024,
+          bounds: (south: 44.0, west: 20.0, north: 45.0, east: 21.0),
+        );
 
-      expect(accidents, hasLength(1000));
+        expect(accidents, hasLength(1000));
+        expect(clusters.single.count, 1001);
+        expect(pins, hasLength(1001));
+      },
+    );
+
+    group('map queries', () {
+      const bounds = (south: 44.0, west: 20.0, north: 45.0, east: 21.0);
+
+      test('include the whole year for space and ISO timestamps', () async {
+        await db.delete('accidents');
+        for (final separator in [' ', 'T']) {
+          await insertAccident(
+            'previous-$separator',
+            '2022-12-31${separator}23:59:59',
+          );
+          await insertAccident(
+            'start-$separator',
+            '2023-01-01${separator}00:00:00',
+          );
+          await insertAccident(
+            'end-$separator',
+            '2023-12-31${separator}23:59:59.999999',
+          );
+          await insertAccident(
+            'next-$separator',
+            '2024-01-01${separator}00:00:00',
+          );
+        }
+
+        final clusters = await createRepo().getAccidentMapClusters(
+          2023,
+          cellSize: 1,
+        );
+        final pins = await createRepo().getAccidentMapPins(
+          2023,
+          bounds: bounds,
+        );
+
+        expect(clusters.single.count, 4);
+        expect(
+          pins.map((pin) => pin.id),
+          unorderedEquals(['start- ', 'end- ', 'start-T', 'end-T']),
+        );
+      });
+
+      test(
+        'weight duplicate ids and coordinates and retain each pin',
+        () async {
+          await db.delete('accidents');
+          await insertAccident(
+            'shared',
+            '2023-02-01 12:00:00',
+            lat: 44.1,
+            lng: 20.1,
+          );
+          await insertAccident(
+            'shared',
+            '2023-02-01 12:00:00',
+            lat: 44.1,
+            lng: 20.1,
+          );
+          await insertAccident(
+            'third',
+            '2023-02-01 12:00:00',
+            lat: 44.7,
+            lng: 20.7,
+          );
+          await insertAccident(
+            'other-cell',
+            '2023-02-01 12:00:00',
+            lat: 45.2,
+            lng: 21.2,
+          );
+
+          final clusters = await createRepo().getAccidentMapClusters(
+            2023,
+            cellSize: 1,
+          );
+          final pins = await createRepo().getAccidentMapPins(
+            2023,
+            bounds: bounds,
+          );
+
+          expect(clusters, hasLength(2));
+          expect(clusters.first.count, 3);
+          expect(clusters.first.lat, closeTo(44.3, 0.000001));
+          expect(clusters.first.lng, closeTo(20.3, 0.000001));
+          expect(clusters.last.count, 1);
+          expect(pins.map((pin) => pin.id), ['shared', 'shared', 'third']);
+          expect(pins.first.department, 'Belgrade');
+          expect(pins.first.station, 'Center');
+          expect(pins.first.type, 'Sa povredjenim');
+          expect(pins.first.participants, '2');
+        },
+      );
+
+      test(
+        'include viewport edges and scope department before aggregation',
+        () async {
+          await db.delete('accidents');
+          await insertAccident(
+            'southwest',
+            '2023-06-01 00:00:00',
+            lat: 44,
+            lng: 20,
+          );
+          await insertAccident(
+            'northeast',
+            '2023-06-01 00:00:00',
+            lat: 45,
+            lng: 21,
+          );
+          await insertAccident(
+            'outside-lat',
+            '2023-06-01 00:00:00',
+            lat: 43.99,
+            lng: 20.5,
+          );
+          await insertAccident(
+            'outside-lng',
+            '2023-06-01 00:00:00',
+            lat: 44.5,
+            lng: 21.01,
+          );
+          await insertAccident(
+            'other-department',
+            '2023-06-01 00:00:00',
+            departmentId: 2,
+          );
+
+          final clusters = await createRepo().getAccidentMapClusters(
+            2023,
+            department: 'Belgrade',
+            cellSize: 10,
+            bounds: bounds,
+          );
+          final pins = await createRepo().getAccidentMapPins(
+            2023,
+            department: 'Belgrade',
+            bounds: bounds,
+          );
+
+          expect(clusters.single.count, 2);
+          expect(pins.map((pin) => pin.id), ['southwest', 'northeast']);
+          final national = await createRepo().getAccidentMapClusters(
+            2023,
+            department: 'Belgrade',
+            cellSize: 10,
+          );
+          expect(
+            national.fold<int>(0, (sum, cluster) => sum + cluster.count),
+            4,
+          );
+        },
+      );
+
+      test('exclude missing, zero, and out-of-range coordinates', () async {
+        await db.delete('accidents');
+        final coordinates = [
+          (lat: null, lng: 20.0),
+          (lat: 44.0, lng: null),
+          (lat: 0.0, lng: 20.0),
+          (lat: 44.0, lng: 0.0),
+          (lat: 86.0, lng: 20.0),
+          (lat: -86.0, lng: 20.0),
+          (lat: 44.0, lng: 181.0),
+          (lat: 44.0, lng: -181.0),
+          (lat: double.infinity, lng: 20.0),
+          (lat: 44.0, lng: double.negativeInfinity),
+        ];
+        for (var index = 0; index < coordinates.length; index++) {
+          final coordinate = coordinates[index];
+          await insertAccident(
+            'invalid-$index',
+            '2023-01-01 00:00:00',
+            lat: coordinate.lat,
+            lng: coordinate.lng,
+          );
+        }
+        await insertAccident('valid', '2023-01-01 00:00:00');
+
+        final clusters = await createRepo().getAccidentMapClusters(
+          2023,
+          cellSize: 1,
+        );
+        final pins = await createRepo().getAccidentMapPins(
+          2023,
+          bounds: (south: -90.0, west: -190.0, north: 90.0, east: 190.0),
+        );
+
+        expect(clusters.single.count, 1);
+        expect(pins.single.id, 'valid');
+      });
+
+      test('return empty results when no rows match', () async {
+        expect(
+          await createRepo().getAccidentMapClusters(2020, cellSize: 1),
+          isEmpty,
+        );
+        expect(
+          await createRepo().getAccidentMapPins(2020, bounds: bounds),
+          isEmpty,
+        );
+      });
+
+      test('reject nonpositive or nonfinite cell sizes', () async {
+        for (final cellSize in [0.0, -1.0, double.infinity, double.nan]) {
+          await expectLater(
+            Future.sync(
+              () =>
+                  createRepo().getAccidentMapClusters(2023, cellSize: cellSize),
+            ),
+            throwsArgumentError,
+          );
+        }
+      });
     });
 
     test(

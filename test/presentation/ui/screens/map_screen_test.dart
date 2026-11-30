@@ -1,13 +1,18 @@
 // ABOUTME: Widget tests for the map screen's accident coverage and load states.
 // ABOUTME: Verifies the coverage count, error display, and retry behavior.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:saobracajke/core/di/repository_providers.dart';
+import 'package:saobracajke/domain/models/accident_map_cluster.dart';
 import 'package:saobracajke/domain/models/accident_model.dart';
 import 'package:saobracajke/domain/models/dataset_info.dart';
 import 'package:saobracajke/domain/repositories/traffic_repository.dart';
+import 'package:saobracajke/presentation/logic/dashboard_provider.dart';
 import 'package:saobracajke/presentation/ui/screens/map_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -22,23 +27,12 @@ void main() {
   testWidgets('shows plotted records out of the filtered year total', (
     tester,
   ) async {
-    AccidentModel accidentAt(double latitude) => AccidentModel(
-      id: latitude.toString(),
-      department: 'Dept1',
-      station: 'Station1',
-      type: 'Sa povredjenim',
-      date: DateTime(2023, 6, 1),
-      lat: latitude,
-      lng: 21,
-      participants: '',
-    );
-
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           repositoryProvider.overrideWithValue(
             _FakeMapRepository(
-              accidents: [accidentAt(44), accidentAt(0), accidentAt(90)],
+              clusters: [AccidentMapCluster(lat: 44, lng: 21, count: 1)],
               total: 33415,
             ),
           ),
@@ -52,6 +46,199 @@ void main() {
     expect(find.text('Prikazano 1 od ukupno 33.415 nezgoda'), findsOneWidget);
   });
 
+  testWidgets(
+    'overview represents more than 1000 records and cluster tap zooms',
+    (tester) async {
+      final repo = _FakeMapRepository(
+        clusters: [AccidentMapCluster(lat: 44.0165, lng: 21.0059, count: 3501)],
+        total: 33415,
+      );
+      await _pumpMap(tester, repo);
+      expect(
+        find.text('Prikazano 3.501 od ukupno 33.415 nezgoda'),
+        findsOneWidget,
+      );
+      expect(repo.clusterRequests.last.bounds, isNull);
+
+      await tester.tap(find.bySemanticsLabel('3.501 nezgoda'));
+      await _waitForAccidentsToSettle(tester);
+      expect(MapScreen.testMapController!.camera.zoom, greaterThanOrEqualTo(9));
+      expect(repo.clusterRequests.last.bounds, isNotNull);
+      expect(
+        find.text('U ovoj oblasti 3.501 od ukupno 33.415 nezgoda'),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets('year and department changes update map queries', (tester) async {
+    final repo = _FakeMapRepository(clusters: []);
+    await _pumpMap(tester, repo);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(MapScreen)),
+    );
+    await container.read(dashboardProvider.notifier).setYear(2022);
+    await _waitForAccidentsToSettle(tester);
+    await container.read(dashboardProvider.notifier).setDepartment('Dept2');
+    await _waitForAccidentsToSettle(tester);
+
+    expect(repo.clusterRequests.last.year, 2022);
+    expect(repo.clusterRequests.last.department, 'Dept2');
+    expect(repo.clusterRequests.last.bounds, isNull);
+  });
+
+  testWidgets('rapid viewport changes debounce to the latest bounds', (
+    tester,
+  ) async {
+    final repo = _FakeMapRepository(clusters: []);
+    await _pumpMap(tester, repo);
+    final controller = MapScreen.testMapController!;
+    repo.clusterRequests.clear();
+    controller.move(const LatLng(44, 20), 10);
+    await tester.pump(const Duration(milliseconds: 80));
+    controller.move(const LatLng(45, 22), 11);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(repo.clusterRequests, isEmpty);
+    await _waitForAccidentsToSettle(tester);
+
+    expect(repo.clusterRequests, hasLength(1));
+    final bounds = repo.clusterRequests.single.bounds!;
+    expect(bounds.west, closeTo(controller.camera.visibleBounds.west, 0.00001));
+    expect(
+      bounds.north,
+      closeTo(controller.camera.visibleBounds.north, 0.00001),
+    );
+  });
+
+  testWidgets('rotation refreshes area bounds without changing center', (
+    tester,
+  ) async {
+    final repo = _FakeMapRepository(clusters: []);
+    await _pumpMap(tester, repo);
+    final controller = MapScreen.testMapController!;
+    controller.move(const LatLng(44, 21), 10);
+    await _waitForAccidentsToSettle(tester);
+    repo.clusterRequests.clear();
+    controller.rotate(45);
+    await _waitForAccidentsToSettle(tester);
+
+    expect(repo.clusterRequests, hasLength(1));
+    expect(controller.camera.center, const LatLng(44, 21));
+    expect(
+      repo.clusterRequests.single.bounds!.north,
+      closeTo(controller.camera.visibleBounds.north, 0.00001),
+    );
+  });
+
+  testWidgets('late viewport responses cannot replace the latest area', (
+    tester,
+  ) async {
+    final first = Completer<List<AccidentMapCluster>>();
+    final second = Completer<List<AccidentMapCluster>>();
+    var areaRequests = 0;
+    final repo = _FakeMapRepository(
+      clusters: [],
+      total: 100,
+      loadClusters: (bounds) {
+        if (bounds == null) return Future.value([]);
+        return areaRequests++ == 0 ? first.future : second.future;
+      },
+    );
+    await _pumpMap(tester, repo);
+    final controller = MapScreen.testMapController!;
+    controller.move(const LatLng(44, 20), 10);
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump();
+    expect(find.byType(FlutterMap), findsOneWidget);
+    controller.move(const LatLng(45, 22), 11);
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump();
+    expect(areaRequests, 2);
+    second.complete([AccidentMapCluster(lat: 45, lng: 22, count: 22)]);
+    await _waitForAccidentsToSettle(tester);
+    expect(
+      find.text('U ovoj oblasti 22 od ukupno 100 nezgoda'),
+      findsOneWidget,
+    );
+    first.complete([AccidentMapCluster(lat: 44, lng: 20, count: 11)]);
+    await _waitForAccidentsToSettle(tester);
+
+    expect(
+      find.text('U ovoj oblasti 22 od ukupno 100 nezgoda'),
+      findsOneWidget,
+    );
+    expect(identical(MapScreen.testMapController, controller), isTrue);
+    expect(controller.camera.center, const LatLng(45, 22));
+  });
+
+  testWidgets('close zoom requests bounded pins and opens accident details', (
+    tester,
+  ) async {
+    final repo = _FakeMapRepository(
+      clusters: [],
+      accidents: [_accident('one')],
+    );
+    await _pumpMap(tester, repo);
+    MapScreen.testMapController!.move(const LatLng(44, 21), 15);
+    await _waitForAccidentsToSettle(tester);
+    expect(repo.pinRequests, hasLength(1));
+    final bounds = repo.pinRequests.single;
+    expect(bounds.south, lessThan(44));
+    expect(bounds.north, greaterThan(44));
+
+    await tester.tap(find.bySemanticsLabel('Sa povredjenim, Dept1, 1.6.2023'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Participants one'), findsOneWidget);
+  });
+
+  testWidgets(
+    'coincident records can each be selected from the location chooser',
+    (tester) async {
+      final repo = _FakeMapRepository(
+        clusters: [],
+        accidents: [_accident('one'), _accident('two')],
+      );
+      await _pumpMap(tester, repo);
+      MapScreen.testMapController!.move(const LatLng(44, 21), 16);
+      await _waitForAccidentsToSettle(tester);
+      await tester.tap(find.bySemanticsLabel('2 nezgoda na ovoj lokaciji'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.textContaining('Nezgoda one'), findsOneWidget);
+      expect(find.textContaining('Nezgoda two'), findsOneWidget);
+      await tester.tap(find.textContaining('Nezgoda two'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Participants two'), findsOneWidget);
+    },
+  );
+
+  testWidgets('nearby distinct pins open the detail nearest the tap', (
+    tester,
+  ) async {
+    final repo = _FakeMapRepository(
+      clusters: [],
+      accidents: [_accident('one'), _accident('two', lat: 44.00001)],
+    );
+    await _pumpMap(tester, repo);
+    MapScreen.testMapController!.move(const LatLng(44, 21), 18);
+    await _waitForAccidentsToSettle(tester);
+
+    final pins = find.bySemanticsLabel('Sa povredjenim, Dept1, 1.6.2023');
+    expect(pins, findsNWidgets(2));
+    final firstCenter = tester.getCenter(pins.first);
+    final secondCenter = tester.getCenter(pins.last);
+    expect((firstCenter - secondCenter).distance, inExclusiveRange(2, 3));
+
+    await tester.tapAt(firstCenter);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text('Participants one'), findsOneWidget);
+    expect(find.text('Participants two'), findsNothing);
+  });
+
   group('MapScreen accident list error state', () {
     testWidgets(
       'shows error message and retry when accident list fails to load',
@@ -63,7 +250,9 @@ void main() {
               repositoryProvider.overrideWithValue(fakeRepo),
               sharedPreferencesProvider.overrideWithValue(_prefs),
             ],
-            child: MaterialApp(home: const MapScreen()),
+            child: MaterialApp(
+              home: MapScreen(tileProvider: _BlankTileProvider()),
+            ),
           ),
         );
 
@@ -82,26 +271,51 @@ void main() {
             repositoryProvider.overrideWithValue(fakeRepo),
             sharedPreferencesProvider.overrideWithValue(_prefs),
           ],
-          child: MaterialApp(home: const MapScreen()),
+          child: MaterialApp(
+            home: MapScreen(tileProvider: _BlankTileProvider()),
+          ),
         ),
       );
 
       await _waitForAccidentsToSettle(tester);
       expect(find.text('Nije moguće učitati listu nesreća.'), findsOneWidget);
 
+      final attempts = fakeRepo.clusterRequests.length;
       await tester.tap(find.text('Pokušaj ponovo'));
       await _waitForAccidentsToSettle(tester);
       expect(find.text('Nije moguće učitati listu nesreća.'), findsOneWidget);
+      expect(fakeRepo.clusterRequests.length, greaterThan(attempts));
     });
   });
 }
 
+AccidentModel _accident(String id, {double lat = 44}) => AccidentModel(
+  id: id,
+  department: 'Dept1',
+  station: 'Station1',
+  type: 'Sa povredjenim',
+  date: DateTime(2023, 6, 1),
+  lat: lat,
+  lng: 21,
+  participants: 'Participants $id',
+);
+
+Future<void> _pumpMap(WidgetTester tester, _FakeMapRepository repo) async {
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        repositoryProvider.overrideWithValue(repo),
+        sharedPreferencesProvider.overrideWithValue(_prefs),
+      ],
+      child: MaterialApp(home: MapScreen(tileProvider: _BlankTileProvider())),
+    ),
+  );
+  await _waitForAccidentsToSettle(tester);
+}
+
 Future<void> _waitForAccidentsToSettle(WidgetTester tester) async {
-  for (var i = 0; i < 50; i++) {
+  for (var i = 0; i < 20; i++) {
     await tester.pump(const Duration(milliseconds: 50));
-    await tester.runAsync(
-      () => Future.delayed(const Duration(milliseconds: 20)),
-    );
   }
 }
 
@@ -112,7 +326,43 @@ class _BlankTileProvider extends TileProvider {
 }
 
 class _FakeMapRepository implements TrafficRepository {
-  _FakeMapRepository({this.accidents, this.total = 10});
+  _FakeMapRepository({
+    this.accidents,
+    this.clusters,
+    this.loadClusters,
+    this.total = 10,
+  });
+
+  final List<AccidentMapCluster>? clusters;
+  final Future<List<AccidentMapCluster>> Function(AccidentMapBounds?)?
+  loadClusters;
+  final clusterRequests =
+      <({int year, String? department, AccidentMapBounds? bounds})>[];
+  final pinRequests = <AccidentMapBounds>[];
+
+  @override
+  Future<List<AccidentMapCluster>> getAccidentMapClusters(
+    int year, {
+    String? department,
+    required double cellSize,
+    AccidentMapBounds? bounds,
+  }) {
+    clusterRequests.add((year: year, department: department, bounds: bounds));
+    return loadClusters?.call(bounds) ??
+        (clusters != null
+            ? Future.value(clusters)
+            : Future.error(Exception('Load failed')));
+  }
+
+  @override
+  Future<List<AccidentModel>> getAccidentMapPins(
+    int year, {
+    String? department,
+    required AccidentMapBounds bounds,
+  }) async {
+    pinRequests.add(bounds);
+    return accidents ?? [];
+  }
 
   final List<AccidentModel>? accidents;
   final int total;
@@ -121,10 +371,10 @@ class _FakeMapRepository implements TrafficRepository {
   Future<DatasetInfo?> getDatasetInfo() async => null;
 
   @override
-  Future<List<String>> getDepartments() async => ['Dept1'];
+  Future<List<String>> getDepartments() async => ['Dept1', 'Dept2'];
 
   @override
-  Future<List<int>> getAvailableYears() async => [2023];
+  Future<List<int>> getAvailableYears() async => [2023, 2022];
 
   @override
   Future<int> getTotalAccidentsForYear(int year, {String? department}) async =>
@@ -186,6 +436,7 @@ class _FakeMapRepository implements TrafficRepository {
     String? station,
     String? keyword,
   }) async {
-    return accidents ?? (throw Exception('Load failed'));
+    return accidents ??
+        (clusters != null ? [] : throw Exception('Load failed'));
   }
 }

@@ -1,5 +1,6 @@
 // ABOUTME: Abstract contract for traffic accident data access.
 // ABOUTME: Defines queries for aggregates (by year, type, season, etc.) and filtered accident lists.
+import '../models/accident_map_cluster.dart';
 import '../models/accident_model.dart';
 import '../models/dataset_info.dart';
 
@@ -44,6 +45,19 @@ abstract class TrafficRepository {
     String? department,
     String? station,
     String? keyword,
+  });
+
+  Future<List<AccidentMapCluster>> getAccidentMapClusters(
+    int year, {
+    String? department,
+    required double cellSize,
+    AccidentMapBounds? bounds,
+  });
+
+  Future<List<AccidentModel>> getAccidentMapPins(
+    int year, {
+    String? department,
+    required AccidentMapBounds bounds,
   });
 
   Future<Map<int, int>> getAccidentsByMonthForYear(

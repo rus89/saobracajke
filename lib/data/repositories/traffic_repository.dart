@@ -4,6 +4,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../../core/services/database_service.dart';
 import '../../domain/accident_types.dart';
+import '../../domain/models/accident_map_cluster.dart';
 import '../../domain/models/accident_model.dart';
 import '../../domain/models/dataset_info.dart';
 import '../../domain/repositories/traffic_repository.dart';
@@ -293,8 +294,6 @@ class SqliteTrafficRepository implements TrafficRepository {
     String? station,
     String? keyword,
   }) async {
-    final db = await _db;
-
     String whereClause = "1=1";
     final List<dynamic> args = [];
 
@@ -337,6 +336,15 @@ class SqliteTrafficRepository implements TrafficRepository {
       args.add('%$keyword%');
     }
 
+    return _queryAccidents(whereClause, args, limit: 1000);
+  }
+
+  Future<List<AccidentModel>> _queryAccidents(
+    String whereClause,
+    List<Object?> args, {
+    int? limit,
+  }) async {
+    final db = await _db;
     final sql =
         '''
       SELECT 
@@ -354,12 +362,94 @@ class SqliteTrafficRepository implements TrafficRepository {
       JOIN stations s ON a.station_id = s.id
       JOIN types t ON a.type_id = t.id
       WHERE $whereClause
-      ORDER BY a.date_and_time DESC
-      LIMIT 1000
+      ORDER BY a.date_and_time DESC, a.rowid ASC
+      ${limit == null ? '' : 'LIMIT $limit'}
     ''';
 
     final result = await db.rawQuery(sql, args);
     return result.map((final row) => AccidentModel.fromSql(row)).toList();
+  }
+
+  @override
+  Future<List<AccidentMapCluster>> getAccidentMapClusters(
+    int year, {
+    String? department,
+    required double cellSize,
+    AccidentMapBounds? bounds,
+  }) async {
+    if (!cellSize.isFinite || cellSize <= 0) {
+      throw ArgumentError.value(
+        cellSize,
+        'cellSize',
+        'Must be finite and positive',
+      );
+    }
+    final filter = _mapFilter(year, department: department, bounds: bounds);
+    final db = await _db;
+    final rows = await db.rawQuery(
+      '''
+      SELECT
+        CAST((a.latitude + 90) / ? AS INTEGER) AS latitude_cell,
+        CAST((a.longitude + 180) / ? AS INTEGER) AS longitude_cell,
+        AVG(a.latitude) AS latitude,
+        AVG(a.longitude) AS longitude,
+        COUNT(*) AS count
+      FROM accidents a
+      JOIN departments d ON a.department_id = d.id
+      WHERE ${filter.whereClause}
+      GROUP BY latitude_cell, longitude_cell
+      ORDER BY latitude_cell, longitude_cell
+      ''',
+      [cellSize, cellSize, ...filter.args],
+    );
+    return rows
+        .map(
+          (row) => AccidentMapCluster(
+            lat: (row['latitude'] as num).toDouble(),
+            lng: (row['longitude'] as num).toDouble(),
+            count: row['count'] as int,
+          ),
+        )
+        .toList();
+  }
+
+  @override
+  Future<List<AccidentModel>> getAccidentMapPins(
+    int year, {
+    String? department,
+    required AccidentMapBounds bounds,
+  }) async {
+    final filter = _mapFilter(year, department: department, bounds: bounds);
+    return _queryAccidents(filter.whereClause, filter.args);
+  }
+
+  ({String whereClause, List<Object?> args}) _mapFilter(
+    int year, {
+    String? department,
+    AccidentMapBounds? bounds,
+  }) {
+    var whereClause = '''
+      a.date_and_time >= ? AND a.date_and_time < ?
+      AND a.latitude BETWEEN -85.05112878 AND 85.05112878
+      AND a.longitude BETWEEN -180 AND 180
+      AND a.latitude != 0 AND a.longitude != 0
+    ''';
+    final args = <Object?>[
+      '${year.toString().padLeft(4, '0')}-01-01',
+      '${(year + 1).toString().padLeft(4, '0')}-01-01',
+    ];
+    if (department != null && department.isNotEmpty) {
+      whereClause += ' AND d.name = ?';
+      args.add(department);
+    }
+    if (bounds != null) {
+      whereClause += '''
+        AND a.latitude BETWEEN ? AND ?
+        AND a.longitude BETWEEN ? AND ?
+      ''';
+      args.addAll([bounds.south, bounds.north, bounds.west, bounds.east]);
+    }
+    return (whereClause: whereClause, args: args);
   }
 
   @override

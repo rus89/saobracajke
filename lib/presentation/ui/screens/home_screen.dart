@@ -2,6 +2,7 @@
 // ABOUTME: Reads DashboardState via Riverpod and renders three chart sections with year/department filters.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:saobracajke/core/theme/app_spacing.dart';
 import 'package:saobracajke/core/theme/app_theme.dart';
 import 'package:saobracajke/presentation/logic/dashboard_provider.dart';
@@ -34,7 +35,7 @@ class HomeScreen extends ConsumerWidget {
                 Text('Pregled', style: theme.textTheme.titleMedium),
                 if (year != null)
                   Text(
-                    'Saobraćajne nezgode · $year',
+                    _dashboardSubtitle(state, year),
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: AppTheme.textSecondary,
                     ),
@@ -100,6 +101,7 @@ class HomeScreen extends ConsumerWidget {
                         child: YearDepartmentFilter(
                           selectedYear: state.selectedYear,
                           availableYears: state.availableYears,
+                          partialYear: state.partialYear,
                           selectedDept: state.selectedDept,
                           departments: state.departments,
                           onYearChanged: (year) {
@@ -129,6 +131,7 @@ class HomeScreen extends ConsumerWidget {
                           materialDamageAccidents: state.materialDamageCount,
                           materialDamageAccidentsDelta:
                               state.materialDamageDelta,
+                          comparisonNote: _comparisonNote(state),
                         ),
                       ),
                       const SectionHeader(label: 'TRENDOVI'),
@@ -163,3 +166,34 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
+const List<String> _monthAbbreviations = [
+  'jan',
+  'feb',
+  'mar',
+  'apr',
+  'maj',
+  'jun',
+  'jul',
+  'avg',
+  'sep',
+  'okt',
+  'nov',
+  'dec',
+];
+
+/// App-bar subtitle, naming the coverage cut-off when the year is partial.
+String _dashboardSubtitle(DashboardState state, int year) {
+  final latestDate = state.datasetInfo?.latestDate;
+  if (state.isSelectedYearPartial && latestDate != null) {
+    return 'Saobraćajne nezgode · $year (do ${DateFormat('d.M.').format(latestDate)})';
+  }
+  return 'Saobraćajne nezgode · $year';
+}
+
+/// Period the deltas compare against when the selected year is partial.
+String? _comparisonNote(DashboardState state) {
+  final throughMonth = state.partialThroughMonth;
+  final year = state.selectedYear;
+  if (throughMonth == null || year == null) return null;
+  return 'jan–${_monthAbbreviations[throughMonth - 1]} ${year - 1}';
+}

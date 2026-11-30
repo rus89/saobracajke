@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:saobracajke/core/di/repository_providers.dart';
 import 'package:saobracajke/domain/accident_types.dart';
 import 'package:saobracajke/domain/models/accident_model.dart';
+import 'package:saobracajke/domain/models/dataset_info.dart';
 import 'package:saobracajke/domain/repositories/traffic_repository.dart';
 import 'package:saobracajke/presentation/logic/accidents_provider.dart';
 import 'package:saobracajke/presentation/logic/dashboard_provider.dart';
@@ -227,28 +228,25 @@ void main() {
       },
     );
 
-    test(
-      'when repo throws during init, state contains error',
-      () async {
-        final throwingRepo = ThrowingInitFakeTrafficRepository();
-        final c = ProviderContainer(
-          overrides: [
-            repositoryProvider.overrideWithValue(throwingRepo),
-            sharedPreferencesProvider.overrideWithValue(await _mockPrefs()),
-          ],
-        );
-        addTearDown(c.dispose);
-        c.read(dashboardProvider);
-        for (var i = 0; i < 100; i++) {
-          await Future.delayed(const Duration(milliseconds: 20));
-          if (!c.read(dashboardProvider).isLoading) break;
-        }
-        final asyncVal = c.read(dashboardProvider);
-        expect(asyncVal.isLoading, isFalse);
-        expect(asyncVal.hasError, isTrue);
-        expect(asyncVal.error, isNotNull);
-      },
-    );
+    test('when repo throws during init, state contains error', () async {
+      final throwingRepo = ThrowingInitFakeTrafficRepository();
+      final c = ProviderContainer(
+        overrides: [
+          repositoryProvider.overrideWithValue(throwingRepo),
+          sharedPreferencesProvider.overrideWithValue(await _mockPrefs()),
+        ],
+      );
+      addTearDown(c.dispose);
+      c.read(dashboardProvider);
+      for (var i = 0; i < 100; i++) {
+        await Future.delayed(const Duration(milliseconds: 20));
+        if (!c.read(dashboardProvider).isLoading) break;
+      }
+      final asyncVal = c.read(dashboardProvider);
+      expect(asyncVal.isLoading, isFalse);
+      expect(asyncVal.hasError, isTrue);
+      expect(asyncVal.error, isNotNull);
+    });
 
     test(
       'when repo throws during load after setYear, state contains error',
@@ -325,6 +323,104 @@ void main() {
         expect(state.fatalitiesDelta, 2);
         expect(state.injuriesDelta, 2);
         expect(state.materialDamageDelta, 5);
+      },
+    );
+  });
+
+  group('DashboardNotifier dataset coverage', () {
+    Future<ProviderContainer> start(
+      PartialYearFakeTrafficRepository repo, {
+      Map<String, Object> savedPrefs = const {},
+    }) async {
+      SharedPreferences.setMockInitialValues(savedPrefs);
+      final prefs = await SharedPreferences.getInstance();
+      final container = ProviderContainer(
+        overrides: [
+          repositoryProvider.overrideWithValue(repo),
+          sharedPreferencesProvider.overrideWithValue(prefs),
+        ],
+      );
+      addTearDown(container.dispose);
+      container.read(dashboardProvider);
+      for (var i = 0; i < 100; i++) {
+        await Future.delayed(const Duration(milliseconds: 20));
+        final asyncVal = container.read(dashboardProvider);
+        if (asyncVal.hasValue && !asyncVal.isLoading) return container;
+      }
+      throw StateError('Timeout waiting for dashboard init');
+    }
+
+    PartialYearFakeTrafficRepository partialRepo() =>
+        PartialYearFakeTrafficRepository(
+          info: DatasetInfo(
+            version: '2026-11',
+            firstDate: DateTime(2015, 1, 1),
+            latestDate: DateTime(2026, 10, 31),
+            rowCount: 378795,
+          ),
+        );
+
+    test(
+      'defaults to the last complete year when the newest year is partial',
+      () async {
+        final container = await start(partialRepo());
+
+        final state = container.read(dashboardProvider).requireValue;
+        expect(state.availableYears, [2026, 2025]);
+        expect(state.selectedYear, 2025);
+        expect(state.isSelectedYearPartial, isFalse);
+        expect(state.partialThroughMonth, isNull);
+      },
+    );
+
+    test(
+      'partial year deltas compare against the same months of the previous year',
+      () async {
+        final container = await start(partialRepo());
+        await container.read(dashboardProvider.notifier).setYear(2026);
+        for (var i = 0; i < 100; i++) {
+          await Future.delayed(const Duration(milliseconds: 20));
+          final asyncVal = container.read(dashboardProvider);
+          if (asyncVal.hasValue && !asyncVal.isLoading) break;
+        }
+
+        final state = container.read(dashboardProvider).requireValue;
+        expect(state.selectedYear, 2026);
+        expect(state.isSelectedYearPartial, isTrue);
+        expect(state.partialThroughMonth, 10);
+        expect(state.totalAccidentsPrevYear, 50);
+        expect(state.accidentTypeCountsPrevYear['Sa povredjenim'], 10);
+      },
+    );
+
+    test('restores a saved partial year selection', () async {
+      final container = await start(
+        partialRepo(),
+        savedPrefs: {'dashboard_selected_year': 2026},
+      );
+
+      final state = container.read(dashboardProvider).requireValue;
+      expect(state.selectedYear, 2026);
+      expect(state.isSelectedYearPartial, isTrue);
+    });
+
+    test(
+      'defaults to the newest year when the dataset ends in December',
+      () async {
+        final container = await start(
+          PartialYearFakeTrafficRepository(
+            info: DatasetInfo(
+              version: '2026-12',
+              firstDate: DateTime(2015, 1, 1),
+              latestDate: DateTime(2025, 12, 31),
+              rowCount: 349309,
+            ),
+          ),
+        );
+
+        final state = container.read(dashboardProvider).requireValue;
+        expect(state.selectedYear, 2025);
+        expect(state.isSelectedYearPartial, isFalse);
       },
     );
   });
@@ -448,6 +544,10 @@ class SlowFakeTrafficRepository extends FakeTrafficRepository {
 
 class FakeTrafficRepository implements TrafficRepository {
   final List<int> getTotalAccidentsForYearCalls = [];
+  DatasetInfo? datasetInfo;
+
+  @override
+  Future<DatasetInfo?> getDatasetInfo() async => datasetInfo;
 
   @override
   Future<List<String>> getDepartments() async => ['Dept1'];
@@ -583,5 +683,49 @@ class YoYDeltasFakeTrafficRepository extends FakeTrafficRepository {
       };
     }
     return {};
+  }
+}
+
+/// Fake repository exposing configurable dataset coverage for partial-year tests.
+class PartialYearFakeTrafficRepository extends FakeTrafficRepository {
+  PartialYearFakeTrafficRepository({required this.info});
+
+  final DatasetInfo info;
+
+  @override
+  Future<List<int>> getAvailableYears() async => [
+    info.latestYear,
+    info.lastCompleteYear,
+  ];
+
+  @override
+  Future<DatasetInfo?> getDatasetInfo() async => info;
+
+  @override
+  Future<int> getTotalAccidentsForYear(int year, {String? department}) async =>
+      year == info.latestYear ? 50 : 150;
+
+  @override
+  Future<Map<int, int>> getAccidentsByMonthForYear(
+    int year, {
+    String? department,
+  }) async {
+    if (year != info.lastCompleteYear) return {};
+    return {
+      for (var month = 1; month <= 12; month++) month: month <= 10 ? 5 : 50,
+    };
+  }
+
+  @override
+  Future<Map<String, Map<int, int>>> getAccidentTypesByMonthForYear(
+    int year, {
+    String? department,
+  }) async {
+    if (year != info.lastCompleteYear) return {};
+    return {
+      'Sa povredjenim': {
+        for (var month = 1; month <= 12; month++) month: month <= 10 ? 1 : 9,
+      },
+    };
   }
 }

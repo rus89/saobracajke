@@ -5,6 +5,7 @@ import 'package:sqflite/sqflite.dart';
 import '../../core/services/database_service.dart';
 import '../../domain/accident_types.dart';
 import '../../domain/models/accident_model.dart';
+import '../../domain/models/dataset_info.dart';
 import '../../domain/repositories/traffic_repository.dart';
 
 class SqliteTrafficRepository implements TrafficRepository {
@@ -30,6 +31,39 @@ class SqliteTrafficRepository implements TrafficRepository {
       "SELECT DISTINCT strftime('%Y', date_and_time) as year FROM accidents ORDER BY year DESC",
     );
     return res.map((e) => int.parse(e['year'] as String)).toList();
+  }
+
+  @override
+  Future<DatasetInfo?> getDatasetInfo() async {
+    final db = await _db;
+    final List<Map<String, Object?>> rows;
+    try {
+      rows = await db.query('dataset_meta');
+    } on DatabaseException catch (_) {
+      return null;
+    }
+    final meta = <String, String>{};
+    for (final row in rows) {
+      final key = row['key'];
+      final value = row['value'];
+      if (key is String && value is String) meta[key] = value;
+    }
+    final version = meta['dataset_version'];
+    final firstDate = DateTime.tryParse(meta['first_date'] ?? '');
+    final latestDate = DateTime.tryParse(meta['latest_date'] ?? '');
+    final rowCount = int.tryParse(meta['row_count'] ?? '');
+    if (version == null ||
+        firstDate == null ||
+        latestDate == null ||
+        rowCount == null) {
+      return null;
+    }
+    return DatasetInfo(
+      version: version,
+      firstDate: firstDate,
+      latestDate: latestDate,
+      rowCount: rowCount,
+    );
   }
 
   @override
@@ -84,7 +118,9 @@ class SqliteTrafficRepository implements TrafficRepository {
 
     final result = await db.rawQuery(sql, args);
     final raw = Map.fromEntries(
-      result.map((final row) => MapEntry(row['name'] as String, row['cnt'] as int)),
+      result.map(
+        (final row) => MapEntry(row['name'] as String, row['cnt'] as int),
+      ),
     );
     return AccidentTypes.normalizeCounts(raw);
   }
@@ -118,7 +154,9 @@ class SqliteTrafficRepository implements TrafficRepository {
 
     final result = await db.rawQuery(sql, args);
     return Map.fromEntries(
-      result.map((final row) => MapEntry(row['name'] as String, row['cnt'] as int)),
+      result.map(
+        (final row) => MapEntry(row['name'] as String, row['cnt'] as int),
+      ),
     );
   }
 
@@ -158,7 +196,9 @@ class SqliteTrafficRepository implements TrafficRepository {
 
     final result = await db.rawQuery(sql, args);
     return Map.fromEntries(
-      result.map((final row) => MapEntry(row['season'] as String, row['cnt'] as int)),
+      result.map(
+        (final row) => MapEntry(row['season'] as String, row['cnt'] as int),
+      ),
     );
   }
 
@@ -199,7 +239,8 @@ class SqliteTrafficRepository implements TrafficRepository {
     final result = await db.rawQuery(sql, args);
     return Map.fromEntries(
       result.map(
-        (final row) => MapEntry(row['time_period'] as String, row['cnt'] as int),
+        (final row) =>
+            MapEntry(row['time_period'] as String, row['cnt'] as int),
       ),
     );
   }
@@ -416,7 +457,9 @@ class SqliteTrafficRepository implements TrafficRepository {
 
     final result = await db.rawQuery(sql, [year.toString(), department]);
     return Map.fromEntries(
-      result.map((final row) => MapEntry(row['name'] as String, row['cnt'] as int)),
+      result.map(
+        (final row) => MapEntry(row['name'] as String, row['cnt'] as int),
+      ),
     );
   }
 }

@@ -59,7 +59,9 @@ lib/
 
 ## 📦 Data Source
 
-The app uses a pre-packaged SQLite database (`assets/db/serbian_traffic.db.zip`) containing traffic accident records from Serbian open data sources. The database is extracted on first launch.
+The app uses a pre-packaged SQLite database (`assets/db/serbian_traffic.db.zip`) built from the MUP traffic-accident open data published on [data.gov.rs](https://data.gov.rs/sr/datasets/podatsi-o-saobratshajnim-nezgodama-po-politsijskim-upravama-i-opshtinama/). The database is extracted on first launch and replaced automatically when a newer app version bundles newer data.
+
+**Current coverage:** 2015-01-01 → 2026-10-31, 378,795 accidents (dataset refresh of 2026-11-25). The source dataset is refreshed monthly; the bundle is rebuilt with `scripts/data/` — see [docs/data-update.md](docs/data-update.md).
 
 **Database Schema:**
 

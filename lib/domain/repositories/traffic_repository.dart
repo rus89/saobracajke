@@ -1,6 +1,7 @@
 // ABOUTME: Abstract contract for traffic accident data access.
 // ABOUTME: Defines queries for aggregates (by year, type, season, etc.) and filtered accident lists.
 import '../models/accident_model.dart';
+import '../models/dataset_info.dart';
 
 /// Contract for traffic/accident data access.
 /// Presentation and business logic depend on this interface;
@@ -10,6 +11,9 @@ abstract class TrafficRepository {
 
   Future<List<int>> getAvailableYears();
 
+  /// Dataset coverage/version metadata, or null when the database lacks it.
+  Future<DatasetInfo?> getDatasetInfo();
+
   Future<int> getTotalAccidentsForYear(int year, {String? department});
 
   Future<Map<String, int>> getAccidentTypeCountsForYear(
@@ -17,10 +21,7 @@ abstract class TrafficRepository {
     String? department,
   });
 
-  Future<Map<String, int>> getTopCitiesForYear(
-    int year, {
-    String? department,
-  });
+  Future<Map<String, int>> getTopCitiesForYear(int year, {String? department});
 
   Future<Map<String, int>> getAccidentsBySeasonForYear(
     int year, {

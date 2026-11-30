@@ -214,7 +214,9 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                               ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: AppTheme.primary.withValues(alpha: 0.2),
+                                  color: AppTheme.primary.withValues(
+                                    alpha: 0.2,
+                                  ),
                                   spreadRadius: 4,
                                   blurRadius: 0,
                                 ),
@@ -223,9 +225,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                             alignment: Alignment.center,
                             child: Text(
                               markers.length.toString(),
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .labelMedium
+                              style: Theme.of(context).textTheme.labelMedium
                                   ?.copyWith(
                                     color: AppTheme.onPrimary,
                                     fontWeight: FontWeight.w700,
@@ -241,10 +241,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                           'OpenStreetMap contributors',
                           onTap: () {},
                         ),
-                        TextSourceAttribution(
-                          'CARTO',
-                          onTap: () {},
-                        ),
+                        TextSourceAttribution('CARTO', onTap: () {}),
                       ],
                     ),
                   ],
@@ -268,7 +265,9 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                         0,
                       ),
                       child: ClipRRect(
-                        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                        borderRadius: BorderRadius.circular(
+                          AppSpacing.radiusMd,
+                        ),
                         child: BackdropFilter(
                           filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
                           child: Container(
@@ -276,13 +275,15 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                             decoration: BoxDecoration(
                               color: AppTheme.surface.withValues(alpha: 0.92),
                               border: Border.all(color: AppTheme.outline),
-                              borderRadius:
-                                  BorderRadius.circular(AppSpacing.radiusMd),
+                              borderRadius: BorderRadius.circular(
+                                AppSpacing.radiusMd,
+                              ),
                             ),
                             child: YearDepartmentFilter(
                               selectedYear: dashboardState?.selectedYear,
                               availableYears:
                                   dashboardState?.availableYears ?? const [],
+                              partialYear: dashboardState?.partialYear,
                               selectedDept: dashboardState?.selectedDept,
                               departments:
                                   dashboardState?.departments ?? const [],

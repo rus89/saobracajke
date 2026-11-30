@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:saobracajke/core/di/repository_providers.dart';
 import 'package:saobracajke/domain/models/accident_model.dart';
+import 'package:saobracajke/domain/models/dataset_info.dart';
 import 'package:saobracajke/domain/repositories/traffic_repository.dart';
 import 'package:saobracajke/presentation/ui/screens/map_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -71,6 +72,9 @@ Future<void> _waitForAccidentsToSettle(WidgetTester tester) async {
 }
 
 class _FakeRepoGetAccidentsAlwaysThrows implements TrafficRepository {
+  @override
+  Future<DatasetInfo?> getDatasetInfo() async => null;
+
   @override
   Future<List<String>> getDepartments() async => ['Dept1'];
 

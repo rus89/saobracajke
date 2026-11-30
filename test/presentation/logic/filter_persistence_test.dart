@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:saobracajke/core/di/repository_providers.dart';
 import 'package:saobracajke/domain/models/accident_model.dart';
+import 'package:saobracajke/domain/models/dataset_info.dart';
 import 'package:saobracajke/domain/repositories/traffic_repository.dart';
 import 'package:saobracajke/presentation/logic/dashboard_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -52,39 +53,42 @@ void main() {
       expect(prefs.getInt('dashboard_selected_year'), equals(2022));
     });
 
-    test('setDepartment persists selected department to SharedPreferences',
-        () async {
-      final container = await makeContainer();
-      await waitForData(container);
+    test(
+      'setDepartment persists selected department to SharedPreferences',
+      () async {
+        final container = await makeContainer();
+        await waitForData(container);
 
-      final prefs = container.read(sharedPreferencesProvider);
-      expect(prefs.getString('dashboard_selected_department'), isNull);
+        final prefs = container.read(sharedPreferencesProvider);
+        expect(prefs.getString('dashboard_selected_department'), isNull);
 
-      await container
-          .read(dashboardProvider.notifier)
-          .setDepartment('PU Beograd');
-      await waitForData(container);
+        await container
+            .read(dashboardProvider.notifier)
+            .setDepartment('PU Beograd');
+        await waitForData(container);
 
-      expect(
-        prefs.getString('dashboard_selected_department'),
-        equals('PU Beograd'),
-      );
-    });
+        expect(
+          prefs.getString('dashboard_selected_department'),
+          equals('PU Beograd'),
+        );
+      },
+    );
 
     test(
-        'setDepartment with null removes saved department from SharedPreferences',
-        () async {
-      final container = await makeContainer(
-        initialPrefs: {'dashboard_selected_department': 'PU Beograd'},
-      );
-      await waitForData(container);
+      'setDepartment with null removes saved department from SharedPreferences',
+      () async {
+        final container = await makeContainer(
+          initialPrefs: {'dashboard_selected_department': 'PU Beograd'},
+        );
+        await waitForData(container);
 
-      await container.read(dashboardProvider.notifier).setDepartment(null);
-      await waitForData(container);
+        await container.read(dashboardProvider.notifier).setDepartment(null);
+        await waitForData(container);
 
-      final prefs = container.read(sharedPreferencesProvider);
-      expect(prefs.getString('dashboard_selected_department'), isNull);
-    });
+        final prefs = container.read(sharedPreferencesProvider);
+        expect(prefs.getString('dashboard_selected_department'), isNull);
+      },
+    );
   });
 
   group('Filter persistence — restoring', () {
@@ -124,22 +128,25 @@ void main() {
       expect(state.selectedYear, equals(2023));
     });
 
-    test('ignores saved department not present in available departments',
-        () async {
-      final container = await makeContainer(
-        // 'PU Zaječar' is not in _FakeRepo.getDepartments()
-        initialPrefs: {
-          'dashboard_selected_department': 'PU Zaječar',
-        },
-      );
-      final state = await waitForData(container);
+    test(
+      'ignores saved department not present in available departments',
+      () async {
+        final container = await makeContainer(
+          // 'PU Zaječar' is not in _FakeRepo.getDepartments()
+          initialPrefs: {'dashboard_selected_department': 'PU Zaječar'},
+        );
+        final state = await waitForData(container);
 
-      expect(state.selectedDept, isNull);
-    });
+        expect(state.selectedDept, isNull);
+      },
+    );
   });
 }
 
 class _FakeRepo implements TrafficRepository {
+  @override
+  Future<DatasetInfo?> getDatasetInfo() async => null;
+
   @override
   Future<List<String>> getDepartments() async => ['PU Beograd', 'PU Novi Sad'];
 
@@ -151,44 +158,52 @@ class _FakeRepo implements TrafficRepository {
       100;
 
   @override
-  Future<Map<String, int>> getAccidentTypeCountsForYear(int year,
-          {String? department}) async =>
-      {};
+  Future<Map<String, int>> getAccidentTypeCountsForYear(
+    int year, {
+    String? department,
+  }) async => {};
 
   @override
-  Future<Map<String, int>> getTopCitiesForYear(int year,
-          {String? department}) async =>
-      {};
+  Future<Map<String, int>> getTopCitiesForYear(
+    int year, {
+    String? department,
+  }) async => {};
 
   @override
-  Future<Map<String, int>> getAccidentsBySeasonForYear(int year,
-          {String? department}) async =>
-      {};
+  Future<Map<String, int>> getAccidentsBySeasonForYear(
+    int year, {
+    String? department,
+  }) async => {};
 
   @override
-  Future<Map<String, int>> getAccidentsByTimeOfDayForYear(int year,
-          {String? department}) async =>
-      {};
+  Future<Map<String, int>> getAccidentsByTimeOfDayForYear(
+    int year, {
+    String? department,
+  }) async => {};
 
   @override
-  Future<Map<String, int>> getAccidentsByWeekendForYear(int year,
-          {String? department}) async =>
-      {};
+  Future<Map<String, int>> getAccidentsByWeekendForYear(
+    int year, {
+    String? department,
+  }) async => {};
 
   @override
-  Future<Map<int, int>> getAccidentsByMonthForYear(int year,
-          {String? department}) async =>
-      {};
+  Future<Map<int, int>> getAccidentsByMonthForYear(
+    int year, {
+    String? department,
+  }) async => {};
 
   @override
-  Future<Map<String, Map<int, int>>> getAccidentTypesByMonthForYear(int year,
-          {String? department}) async =>
-      {};
+  Future<Map<String, Map<int, int>>> getAccidentTypesByMonthForYear(
+    int year, {
+    String? department,
+  }) async => {};
 
   @override
   Future<Map<String, int>> getAccidentsByStationForDepartment(
-          int year, String department) async =>
-      {};
+    int year,
+    String department,
+  ) async => {};
 
   @override
   Future<List<AccidentModel>> getAccidents({
@@ -197,6 +212,5 @@ class _FakeRepo implements TrafficRepository {
     String? department,
     String? station,
     String? keyword,
-  }) async =>
-      [];
+  }) async => [];
 }

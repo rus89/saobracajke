@@ -41,6 +41,14 @@ Done in Google Play Console, not in the repo:
 - Short and full description, screenshots, feature graphic, app icon (icon is in the app as `@mipmap/launcher_icon`).
 - Content rating, privacy policy URL if required, target audience.
 
+## Data asset
+
+The accident dataset is bundled in `assets/db/serbian_traffic.db.zip` and carries its own version marker (`dataset_meta.dataset_version`). `lib/core/services/dataset_version.dart` holds the matching `kAssetDataVersion`; the app replaces a stale extracted database only when the two differ.
+
+- Rebuild and verify the asset with `scripts/data/` before bumping the app version (see `docs/data-update.md`).
+- If `kAssetDataVersion` and the bundled DB disagree, fresh installs work but in-place updates silently keep the old data.
+- A data refresh is therefore always an app release; there is no in-app download.
+
 ## Before uploading
 
 - Run `flutter analyze` and `flutter test`.

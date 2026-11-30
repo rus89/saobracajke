@@ -50,6 +50,12 @@ void main() {
               FOREIGN KEY (type_id) REFERENCES types(id)
             )
           ''');
+          await database.execute('''
+            CREATE TABLE dataset_meta (
+              key TEXT PRIMARY KEY,
+              value TEXT NOT NULL
+            )
+          ''');
           await database.insert('departments', {'id': 1, 'name': 'Belgrade'});
           await database.insert('departments', {'id': 2, 'name': 'Novi Sad'});
           await database.insert('stations', {'id': 1, 'name': 'Center'});
@@ -144,6 +150,42 @@ void main() {
       expect(first.lng, 20.46);
       expect(first.participants, '2');
       expect(first.officialDesc, 'Desc');
+    });
+
+    test(
+      'getDatasetInfo returns null when the metadata rows are absent',
+      () async {
+        final repo = createRepo();
+
+        expect(await repo.getDatasetInfo(), isNull);
+      },
+    );
+
+    test('getDatasetInfo parses the dataset_meta rows', () async {
+      await db.insert('dataset_meta', {
+        'key': 'dataset_version',
+        'value': '2026-11',
+      });
+      await db.insert('dataset_meta', {
+        'key': 'first_date',
+        'value': '2015-01-01',
+      });
+      await db.insert('dataset_meta', {
+        'key': 'latest_date',
+        'value': '2026-10-31',
+      });
+      await db.insert('dataset_meta', {'key': 'row_count', 'value': '378795'});
+      final repo = createRepo();
+
+      final info = await repo.getDatasetInfo();
+
+      expect(info, isNotNull);
+      expect(info!.version, '2026-11');
+      expect(info.firstDate, DateTime(2015, 1, 1));
+      expect(info.latestDate, DateTime(2026, 10, 31));
+      expect(info.rowCount, 378795);
+      expect(info.isLatestYearPartial, isTrue);
+      expect(info.lastCompleteYear, 2025);
     });
   });
 }

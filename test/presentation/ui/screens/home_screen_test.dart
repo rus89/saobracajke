@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:saobracajke/core/di/repository_providers.dart';
 import 'package:saobracajke/domain/accident_types.dart';
 import 'package:saobracajke/domain/models/accident_model.dart';
+import 'package:saobracajke/domain/models/dataset_info.dart';
 import 'package:saobracajke/domain/repositories/traffic_repository.dart';
 import 'package:saobracajke/presentation/ui/screens/home_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -21,8 +22,9 @@ void main() {
   });
 
   group('HomeScreen', () {
-    testWidgets('shows progress indicator while loading',
-        (WidgetTester tester) async {
+    testWidgets('shows progress indicator while loading', (
+      WidgetTester tester,
+    ) async {
       final repo = _SlowRepo();
       await tester.pumpWidget(
         ProviderScope(
@@ -40,8 +42,9 @@ void main() {
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
     });
 
-    testWidgets('shows error message and retry button when loading fails',
-        (WidgetTester tester) async {
+    testWidgets('shows error message and retry button when loading fails', (
+      WidgetTester tester,
+    ) async {
       final repo = _FailingRepo();
       await tester.pumpWidget(
         ProviderScope(
@@ -59,8 +62,9 @@ void main() {
       expect(find.byIcon(Icons.error_outline), findsOneWidget);
     });
 
-    testWidgets('retry button triggers reload after error',
-        (WidgetTester tester) async {
+    testWidgets('retry button triggers reload after error', (
+      WidgetTester tester,
+    ) async {
       final repo = _FailingRepo();
       await tester.pumpWidget(
         ProviderScope(
@@ -81,8 +85,9 @@ void main() {
       expect(find.text('Pokušaj ponovo'), findsOneWidget);
     });
 
-    testWidgets('renders all three sections with data',
-        (WidgetTester tester) async {
+    testWidgets('renders all three sections with data', (
+      WidgetTester tester,
+    ) async {
       final repo = _FakeRepo();
       await tester.pumpWidget(
         ProviderScope(
@@ -119,8 +124,9 @@ void main() {
       expect(find.text('Saobraćajne nezgode · 2023'), findsOneWidget);
     });
 
-    testWidgets('filter dropdowns are present with data state',
-        (WidgetTester tester) async {
+    testWidgets('filter dropdowns are present with data state', (
+      WidgetTester tester,
+    ) async {
       final repo = _FakeRepo();
       await tester.pumpWidget(
         ProviderScope(
@@ -179,36 +185,38 @@ void main() {
       expect(find.text('vs prošle godine'), findsOneWidget);
     });
 
-    testWidgets('displays mini-stat cards for injuries, fatalities, material damage',
-        (WidgetTester tester) async {
-      final repo = _FakeRepo();
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            repositoryProvider.overrideWithValue(repo),
-            sharedPreferencesProvider.overrideWithValue(_prefs),
-          ],
-          child: const MaterialApp(home: HomeScreen()),
-        ),
-      );
+    testWidgets(
+      'displays mini-stat cards for injuries, fatalities, material damage',
+      (WidgetTester tester) async {
+        final repo = _FakeRepo();
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              repositoryProvider.overrideWithValue(repo),
+              sharedPreferencesProvider.overrideWithValue(_prefs),
+            ],
+            child: const MaterialApp(home: HomeScreen()),
+          ),
+        );
 
-      await _waitForSettle(tester);
+        await _waitForSettle(tester);
 
-      expect(find.text('POVREĐENI'), findsOneWidget);
-      expect(find.text('POGINULI'), findsOneWidget);
-      expect(find.text('MAT. ŠTETA'), findsOneWidget);
+        expect(find.text('POVREĐENI'), findsOneWidget);
+        expect(find.text('POGINULI'), findsOneWidget);
+        expect(find.text('MAT. ŠTETA'), findsOneWidget);
 
-      // Mini-stat counts: injuries=400, fatalities=50, materialDamage=1,050
-      expect(find.text('400'), findsOneWidget);
-      expect(find.text('50'), findsOneWidget);
-      expect(find.text('1,050'), findsOneWidget);
+        // Mini-stat counts: injuries=400, fatalities=50, materialDamage=1,050
+        expect(find.text('400'), findsOneWidget);
+        expect(find.text('50'), findsOneWidget);
+        expect(find.text('1,050'), findsOneWidget);
 
-      // Mini-stat deltas: injuries 400-450=-50, fatalities 50-60=-10,
-      // materialDamage 1050-1090=-40
-      expect(find.text('-50'), findsOneWidget);
-      expect(find.text('-10'), findsOneWidget);
-      expect(find.text('-40'), findsOneWidget);
-    });
+        // Mini-stat deltas: injuries 400-450=-50, fatalities 50-60=-10,
+        // materialDamage 1050-1090=-40
+        expect(find.text('-50'), findsOneWidget);
+        expect(find.text('-10'), findsOneWidget);
+        expect(find.text('-40'), findsOneWidget);
+      },
+    );
   });
 
   group('SectionTwoCharts via HomeScreen', () {
@@ -229,8 +237,9 @@ void main() {
       expect(find.text('Nesreće po mesecima'), findsOneWidget);
     });
 
-    testWidgets('displays type monthly chart title and legend labels',
-        (WidgetTester tester) async {
+    testWidgets('displays type monthly chart title and legend labels', (
+      WidgetTester tester,
+    ) async {
       final repo = _FakeRepo();
       await tester.pumpWidget(
         ProviderScope(
@@ -288,8 +297,9 @@ void main() {
       expect(find.text('Nesreće: Radni dani vs Vikend'), findsOneWidget);
     });
 
-    testWidgets('displays time of day chart title',
-        (WidgetTester tester) async {
+    testWidgets('displays time of day chart title', (
+      WidgetTester tester,
+    ) async {
       final repo = _FakeRepo();
       await tester.pumpWidget(
         ProviderScope(
@@ -306,8 +316,9 @@ void main() {
       expect(find.text('Nesreće po delu dana'), findsOneWidget);
     });
 
-    testWidgets('displays season legend items with counts',
-        (WidgetTester tester) async {
+    testWidgets('displays season legend items with counts', (
+      WidgetTester tester,
+    ) async {
       final repo = _FakeRepo();
       await tester.pumpWidget(
         ProviderScope(
@@ -332,8 +343,9 @@ void main() {
       expect(find.text('350 nesreća'), findsOneWidget);
     });
 
-    testWidgets('displays weekend legend items with counts',
-        (WidgetTester tester) async {
+    testWidgets('displays weekend legend items with counts', (
+      WidgetTester tester,
+    ) async {
       final repo = _FakeRepo();
       await tester.pumpWidget(
         ProviderScope(
@@ -354,8 +366,9 @@ void main() {
       expect(find.text('1100 nesreća'), findsOneWidget);
     });
 
-    testWidgets('displays time of day legend items with counts',
-        (WidgetTester tester) async {
+    testWidgets('displays time of day legend items with counts', (
+      WidgetTester tester,
+    ) async {
       final repo = _FakeRepo();
       await tester.pumpWidget(
         ProviderScope(
@@ -378,8 +391,44 @@ void main() {
       expect(find.text('500 nesreća'), findsOneWidget);
     });
   });
+
+  group('HomeScreen partial year coverage', () {
+    testWidgets(
+      'opens on the last complete year and marks the partial newest year',
+      (WidgetTester tester) async {
+        final repo = _PartialYearRepo();
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              repositoryProvider.overrideWithValue(repo),
+              sharedPreferencesProvider.overrideWithValue(_prefs),
+            ],
+            child: const MaterialApp(home: HomeScreen()),
+          ),
+        );
+        await _waitForSettle(tester);
+
+        expect(find.text('Saobraćajne nezgode · 2025'), findsOneWidget);
+
+        await tester.tap(find.byType(DropdownButton<int>));
+        await tester.pumpAndSettle();
+        expect(find.text('delimično'), findsAtLeastNWidgets(1));
+
+        await tester.tap(find.text('2026').last);
+        await tester.pumpAndSettle();
+        await _waitForSettle(tester);
+
+        expect(
+          find.text('Saobraćajne nezgode · 2026 (do 31.10.)'),
+          findsOneWidget,
+        );
+        expect(find.text('vs jan–okt 2025'), findsOneWidget);
+      },
+    );
+  });
 }
 
+/// Pumps frames until async providers settle.
 /// Pumps frames until async providers settle.
 Future<void> _waitForSettle(WidgetTester tester) async {
   for (var i = 0; i < 50; i++) {
@@ -394,6 +443,9 @@ Future<void> _waitForSettle(WidgetTester tester) async {
 /// Uses Completers so no timers are left pending after test teardown.
 class _SlowRepo implements TrafficRepository {
   @override
+  Future<DatasetInfo?> getDatasetInfo() async => null;
+
+  @override
   Future<List<String>> getDepartments() => Completer<List<String>>().future;
 
   @override
@@ -404,44 +456,52 @@ class _SlowRepo implements TrafficRepository {
       Completer<int>().future;
 
   @override
-  Future<Map<String, int>> getAccidentTypeCountsForYear(int year,
-          {String? department}) =>
-      Completer<Map<String, int>>().future;
+  Future<Map<String, int>> getAccidentTypeCountsForYear(
+    int year, {
+    String? department,
+  }) => Completer<Map<String, int>>().future;
 
   @override
-  Future<Map<String, int>> getTopCitiesForYear(int year,
-          {String? department}) =>
-      Completer<Map<String, int>>().future;
+  Future<Map<String, int>> getTopCitiesForYear(
+    int year, {
+    String? department,
+  }) => Completer<Map<String, int>>().future;
 
   @override
-  Future<Map<String, int>> getAccidentsBySeasonForYear(int year,
-          {String? department}) =>
-      Completer<Map<String, int>>().future;
+  Future<Map<String, int>> getAccidentsBySeasonForYear(
+    int year, {
+    String? department,
+  }) => Completer<Map<String, int>>().future;
 
   @override
-  Future<Map<String, int>> getAccidentsByTimeOfDayForYear(int year,
-          {String? department}) =>
-      Completer<Map<String, int>>().future;
+  Future<Map<String, int>> getAccidentsByTimeOfDayForYear(
+    int year, {
+    String? department,
+  }) => Completer<Map<String, int>>().future;
 
   @override
-  Future<Map<String, int>> getAccidentsByWeekendForYear(int year,
-          {String? department}) =>
-      Completer<Map<String, int>>().future;
+  Future<Map<String, int>> getAccidentsByWeekendForYear(
+    int year, {
+    String? department,
+  }) => Completer<Map<String, int>>().future;
 
   @override
-  Future<Map<int, int>> getAccidentsByMonthForYear(int year,
-          {String? department}) =>
-      Completer<Map<int, int>>().future;
+  Future<Map<int, int>> getAccidentsByMonthForYear(
+    int year, {
+    String? department,
+  }) => Completer<Map<int, int>>().future;
 
   @override
-  Future<Map<String, Map<int, int>>> getAccidentTypesByMonthForYear(int year,
-          {String? department}) =>
-      Completer<Map<String, Map<int, int>>>().future;
+  Future<Map<String, Map<int, int>>> getAccidentTypesByMonthForYear(
+    int year, {
+    String? department,
+  }) => Completer<Map<String, Map<int, int>>>().future;
 
   @override
   Future<Map<String, int>> getAccidentsByStationForDepartment(
-          int year, String department) =>
-      Completer<Map<String, int>>().future;
+    int year,
+    String department,
+  ) => Completer<Map<String, int>>().future;
 
   @override
   Future<List<AccidentModel>> getAccidents({
@@ -450,12 +510,14 @@ class _SlowRepo implements TrafficRepository {
     String? department,
     String? station,
     String? keyword,
-  }) =>
-      Completer<List<AccidentModel>>().future;
+  }) => Completer<List<AccidentModel>>().future;
 }
 
 /// Repo that always throws — puts the notifier in error state.
 class _FailingRepo implements TrafficRepository {
+  @override
+  Future<DatasetInfo?> getDatasetInfo() async => null;
+
   @override
   Future<List<String>> getDepartments() async =>
       throw Exception('Database unavailable');
@@ -469,44 +531,52 @@ class _FailingRepo implements TrafficRepository {
       throw Exception('Database unavailable');
 
   @override
-  Future<Map<String, int>> getAccidentTypeCountsForYear(int year,
-          {String? department}) async =>
-      throw Exception('Database unavailable');
+  Future<Map<String, int>> getAccidentTypeCountsForYear(
+    int year, {
+    String? department,
+  }) async => throw Exception('Database unavailable');
 
   @override
-  Future<Map<String, int>> getTopCitiesForYear(int year,
-          {String? department}) async =>
-      throw Exception('Database unavailable');
+  Future<Map<String, int>> getTopCitiesForYear(
+    int year, {
+    String? department,
+  }) async => throw Exception('Database unavailable');
 
   @override
-  Future<Map<String, int>> getAccidentsBySeasonForYear(int year,
-          {String? department}) async =>
-      throw Exception('Database unavailable');
+  Future<Map<String, int>> getAccidentsBySeasonForYear(
+    int year, {
+    String? department,
+  }) async => throw Exception('Database unavailable');
 
   @override
-  Future<Map<String, int>> getAccidentsByTimeOfDayForYear(int year,
-          {String? department}) async =>
-      throw Exception('Database unavailable');
+  Future<Map<String, int>> getAccidentsByTimeOfDayForYear(
+    int year, {
+    String? department,
+  }) async => throw Exception('Database unavailable');
 
   @override
-  Future<Map<String, int>> getAccidentsByWeekendForYear(int year,
-          {String? department}) async =>
-      throw Exception('Database unavailable');
+  Future<Map<String, int>> getAccidentsByWeekendForYear(
+    int year, {
+    String? department,
+  }) async => throw Exception('Database unavailable');
 
   @override
-  Future<Map<int, int>> getAccidentsByMonthForYear(int year,
-          {String? department}) async =>
-      throw Exception('Database unavailable');
+  Future<Map<int, int>> getAccidentsByMonthForYear(
+    int year, {
+    String? department,
+  }) async => throw Exception('Database unavailable');
 
   @override
-  Future<Map<String, Map<int, int>>> getAccidentTypesByMonthForYear(int year,
-          {String? department}) async =>
-      throw Exception('Database unavailable');
+  Future<Map<String, Map<int, int>>> getAccidentTypesByMonthForYear(
+    int year, {
+    String? department,
+  }) async => throw Exception('Database unavailable');
 
   @override
   Future<Map<String, int>> getAccidentsByStationForDepartment(
-          int year, String department) async =>
-      throw Exception('Database unavailable');
+    int year,
+    String department,
+  ) async => throw Exception('Database unavailable');
 
   @override
   Future<List<AccidentModel>> getAccidents({
@@ -515,15 +585,16 @@ class _FailingRepo implements TrafficRepository {
     String? department,
     String? station,
     String? keyword,
-  }) async =>
-      throw Exception('Database unavailable');
+  }) async => throw Exception('Database unavailable');
 }
 
 /// Repo returning realistic sample data for all dashboard queries.
 class _FakeRepo implements TrafficRepository {
   @override
-  Future<List<String>> getDepartments() async =>
-      ['PU Beograd', 'PU Novi Sad'];
+  Future<DatasetInfo?> getDatasetInfo() async => null;
+
+  @override
+  Future<List<String>> getDepartments() async => ['PU Beograd', 'PU Novi Sad'];
 
   @override
   Future<List<int>> getAvailableYears() async => [2023, 2022];
@@ -535,8 +606,10 @@ class _FakeRepo implements TrafficRepository {
   }
 
   @override
-  Future<Map<String, int>> getAccidentTypeCountsForYear(int year,
-      {String? department}) async {
+  Future<Map<String, int>> getAccidentTypeCountsForYear(
+    int year, {
+    String? department,
+  }) async {
     if (year == 2023) {
       return {
         AccidentTypes.fatalities: 50,
@@ -552,65 +625,102 @@ class _FakeRepo implements TrafficRepository {
   }
 
   @override
-  Future<Map<String, int>> getTopCitiesForYear(int year,
-          {String? department}) async =>
-      {'Beograd': 500, 'Novi Sad': 200};
+  Future<Map<String, int>> getTopCitiesForYear(
+    int year, {
+    String? department,
+  }) async => {'Beograd': 500, 'Novi Sad': 200};
 
   @override
-  Future<Map<String, int>> getAccidentsBySeasonForYear(int year,
-          {String? department}) async =>
-      {'Proleće': 400, 'Leto': 450, 'Jesen': 350, 'Zima': 300};
+  Future<Map<String, int>> getAccidentsBySeasonForYear(
+    int year, {
+    String? department,
+  }) async => {'Proleće': 400, 'Leto': 450, 'Jesen': 350, 'Zima': 300};
 
   @override
-  Future<Map<String, int>> getAccidentsByTimeOfDayForYear(int year,
-          {String? department}) async =>
-      {'Jutro': 300, 'Podne': 500, 'Veče': 400, 'Noć': 300};
+  Future<Map<String, int>> getAccidentsByTimeOfDayForYear(
+    int year, {
+    String? department,
+  }) async => {'Jutro': 300, 'Podne': 500, 'Veče': 400, 'Noć': 300};
 
   @override
-  Future<Map<String, int>> getAccidentsByWeekendForYear(int year,
-          {String? department}) async =>
-      {'Radni dan': 1100, 'Vikend': 400};
+  Future<Map<String, int>> getAccidentsByWeekendForYear(
+    int year, {
+    String? department,
+  }) async => {'Radni dan': 1100, 'Vikend': 400};
 
   @override
-  Future<Map<int, int>> getAccidentsByMonthForYear(int year,
-          {String? department}) async =>
-      {
-        1: 120,
-        2: 110,
-        3: 130,
-        4: 125,
-        5: 140,
-        6: 150,
-        7: 135,
-        8: 130,
-        9: 120,
-        10: 115,
-        11: 110,
-        12: 115,
-      };
+  Future<Map<int, int>> getAccidentsByMonthForYear(
+    int year, {
+    String? department,
+  }) async => {
+    1: 120,
+    2: 110,
+    3: 130,
+    4: 125,
+    5: 140,
+    6: 150,
+    7: 135,
+    8: 130,
+    9: 120,
+    10: 115,
+    11: 110,
+    12: 115,
+  };
 
   @override
-  Future<Map<String, Map<int, int>>> getAccidentTypesByMonthForYear(int year,
-          {String? department}) async =>
-      {
-        AccidentTypes.fatalities: {
-          1: 4, 2: 3, 3: 5, 4: 4, 5: 5, 6: 6,
-          7: 5, 8: 4, 9: 3, 10: 4, 11: 3, 12: 4,
-        },
-        AccidentTypes.injuries: {
-          1: 30, 2: 28, 3: 35, 4: 33, 5: 38, 6: 40,
-          7: 36, 8: 34, 9: 30, 10: 32, 11: 30, 12: 34,
-        },
-        AccidentTypes.materialDamage: {
-          1: 86, 2: 79, 3: 90, 4: 88, 5: 97, 6: 104,
-          7: 94, 8: 92, 9: 87, 10: 79, 11: 77, 12: 77,
-        },
-      };
+  Future<Map<String, Map<int, int>>> getAccidentTypesByMonthForYear(
+    int year, {
+    String? department,
+  }) async => {
+    AccidentTypes.fatalities: {
+      1: 4,
+      2: 3,
+      3: 5,
+      4: 4,
+      5: 5,
+      6: 6,
+      7: 5,
+      8: 4,
+      9: 3,
+      10: 4,
+      11: 3,
+      12: 4,
+    },
+    AccidentTypes.injuries: {
+      1: 30,
+      2: 28,
+      3: 35,
+      4: 33,
+      5: 38,
+      6: 40,
+      7: 36,
+      8: 34,
+      9: 30,
+      10: 32,
+      11: 30,
+      12: 34,
+    },
+    AccidentTypes.materialDamage: {
+      1: 86,
+      2: 79,
+      3: 90,
+      4: 88,
+      5: 97,
+      6: 104,
+      7: 94,
+      8: 92,
+      9: 87,
+      10: 79,
+      11: 77,
+      12: 77,
+    },
+  };
 
   @override
   Future<Map<String, int>> getAccidentsByStationForDepartment(
-          int year, String department) async =>
-      {};
+    int year,
+    String department,
+  ) async => {};
 
   @override
   Future<List<AccidentModel>> getAccidents({
@@ -619,6 +729,24 @@ class _FakeRepo implements TrafficRepository {
     String? department,
     String? station,
     String? keyword,
-  }) async =>
-      [];
+  }) async => [];
+}
+
+/// Repo exposing a dataset whose newest year (2026) is partial.
+class _PartialYearRepo extends _FakeRepo {
+  @override
+  Future<List<int>> getAvailableYears() async => [2026, 2025];
+
+  @override
+  Future<DatasetInfo?> getDatasetInfo() async => DatasetInfo(
+    version: '2026-11',
+    firstDate: DateTime(2015, 1, 1),
+    latestDate: DateTime(2026, 10, 31),
+    rowCount: 378795,
+  );
+
+  @override
+  Future<int> getTotalAccidentsForYear(int year, {String? department}) async {
+    return year == 2026 ? 1000 : 1200;
+  }
 }

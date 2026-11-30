@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:saobracajke/core/di/repository_providers.dart';
 import 'package:saobracajke/domain/models/accident_model.dart';
+import 'package:saobracajke/domain/models/dataset_info.dart';
 import 'package:saobracajke/domain/repositories/traffic_repository.dart';
 import 'package:saobracajke/presentation/ui/main_scaffold.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -30,7 +31,9 @@ void main() {
       );
     }
 
-    testWidgets('shows three bottom navigation tabs', (WidgetTester tester) async {
+    testWidgets('shows three bottom navigation tabs', (
+      WidgetTester tester,
+    ) async {
       await tester.pumpWidget(buildSubject());
       await tester.pump();
 
@@ -55,6 +58,9 @@ void main() {
 /// Repo that never completes — keeps the notifier in loading state.
 class _SlowRepo implements TrafficRepository {
   @override
+  Future<DatasetInfo?> getDatasetInfo() async => null;
+
+  @override
   Future<List<String>> getDepartments() => Completer<List<String>>().future;
 
   @override
@@ -65,44 +71,52 @@ class _SlowRepo implements TrafficRepository {
       Completer<int>().future;
 
   @override
-  Future<Map<String, int>> getAccidentTypeCountsForYear(int year,
-          {String? department}) =>
-      Completer<Map<String, int>>().future;
+  Future<Map<String, int>> getAccidentTypeCountsForYear(
+    int year, {
+    String? department,
+  }) => Completer<Map<String, int>>().future;
 
   @override
-  Future<Map<String, int>> getTopCitiesForYear(int year,
-          {String? department}) =>
-      Completer<Map<String, int>>().future;
+  Future<Map<String, int>> getTopCitiesForYear(
+    int year, {
+    String? department,
+  }) => Completer<Map<String, int>>().future;
 
   @override
-  Future<Map<String, int>> getAccidentsBySeasonForYear(int year,
-          {String? department}) =>
-      Completer<Map<String, int>>().future;
+  Future<Map<String, int>> getAccidentsBySeasonForYear(
+    int year, {
+    String? department,
+  }) => Completer<Map<String, int>>().future;
 
   @override
-  Future<Map<String, int>> getAccidentsByTimeOfDayForYear(int year,
-          {String? department}) =>
-      Completer<Map<String, int>>().future;
+  Future<Map<String, int>> getAccidentsByTimeOfDayForYear(
+    int year, {
+    String? department,
+  }) => Completer<Map<String, int>>().future;
 
   @override
-  Future<Map<String, int>> getAccidentsByWeekendForYear(int year,
-          {String? department}) =>
-      Completer<Map<String, int>>().future;
+  Future<Map<String, int>> getAccidentsByWeekendForYear(
+    int year, {
+    String? department,
+  }) => Completer<Map<String, int>>().future;
 
   @override
-  Future<Map<int, int>> getAccidentsByMonthForYear(int year,
-          {String? department}) =>
-      Completer<Map<int, int>>().future;
+  Future<Map<int, int>> getAccidentsByMonthForYear(
+    int year, {
+    String? department,
+  }) => Completer<Map<int, int>>().future;
 
   @override
-  Future<Map<String, Map<int, int>>> getAccidentTypesByMonthForYear(int year,
-          {String? department}) =>
-      Completer<Map<String, Map<int, int>>>().future;
+  Future<Map<String, Map<int, int>>> getAccidentTypesByMonthForYear(
+    int year, {
+    String? department,
+  }) => Completer<Map<String, Map<int, int>>>().future;
 
   @override
   Future<Map<String, int>> getAccidentsByStationForDepartment(
-          int year, String department) =>
-      Completer<Map<String, int>>().future;
+    int year,
+    String department,
+  ) => Completer<Map<String, int>>().future;
 
   @override
   Future<List<AccidentModel>> getAccidents({
@@ -111,6 +125,5 @@ class _SlowRepo implements TrafficRepository {
     String? department,
     String? station,
     String? keyword,
-  }) =>
-      Completer<List<AccidentModel>>().future;
+  }) => Completer<List<AccidentModel>>().future;
 }

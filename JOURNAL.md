@@ -4,6 +4,42 @@ Running notes for future-Claude. Search before reinvestigating.
 
 ---
 
+## 2026-11-30 — Data refresh investigation (plan: docs/plans/2026-11-30-data-refresh.md)
+
+Goal: refresh the bundled dataset. Investigated provenance, source, and rebuild path.
+Awaiting decisions before implementing.
+
+### Where the shipped DB actually came from
+NOT built in this repo. Source: `~/Documents/Projects/Flutter/data/saobracajke/`
+(`excel/` 11 xlsx, `raw_data/` 11 CSVs, `convert_data.py`, DB + zip). Pipeline was manual:
+download xlsx → Save As CSV in Excel (semicolon, `dd.mm.yyyy,HH:MM`, comma decimals) →
+`convert_data.py` (pandas, `header=None`, 9 positional columns) → SQLite → VACUUM → zip.
+Verified: shipped DB is a pure concatenation of those 11 CSVs (346,269 rows, 1:1 per year).
+
+### Current bundle vs source
+- Bundle: 2015-01-01 → 2025-11-30, 346,269 rows, 86.1 MB DB / 18.4 MB zip.
+- Source (dataset `5ccbf4597de2722e5424fe97`, MUP): monthly, last change 2026-11-25,
+  12 xlsx resources, 2015 → **2026-10-31**. Rolling file is current-year only.
+- Rebuild target: **378,795 rows** (+32,526): 2025 annual file +3,040 (Dec + 172 revised),
+  2026 rolling +29,486. 376,408 unique accident ids.
+- Old build used the rolling 2025 file, hence shipped 2025 lacks December.
+
+### Bugs / traps found
+- **2024 coordinates corrupt in the official xlsx**: decimal point stripped/rescaled
+  (`20358773` = 20.358773). Shipped DB inherited it → 32,328/32,330 2024 rows outside the
+  country, 2024 map shows ~2 dots. Deterministic fix: divide by 10 until in bbox → 32,326
+  recoverable, 4 NULL. Validated against station centroids (median 2.08 km).
+- **Source has no header rows**; 9 positional columns; dates always text; coordinates are
+  `str` in 8 files, `float` in 3, `int` in 2024. Sheet names drift — use `sheetnames[0]`.
+- 2,387 rows share an accident id legitimately (multi-scenario rows per accident) —
+  do NOT dedupe by id, do NOT make `accident_id` unique.
+- En-dash `–` → `-` normalisation exists in `participants`/`official_desc`; keep it.
+- `DatabaseService` extracts the zip **only if the DB file is missing** → an app update with
+  a new asset does NOT replace the old DB. A `dataset_meta.dataset_version` check is required
+  in the same change, or users keep the stale data after updating.
+- Newest year will be partial (2026 through Oct) → dashboard's "newest year" default would
+  show a fake −11.8 % YoY delta; same-period growth is +7.1 %.
+
 ## 2026-04-22 — Initial project snapshot
 
 Populated because the journal was empty. Baseline facts worth carrying forward:
@@ -52,3 +88,28 @@ layout + dark chip styling). Don't duplicate that on `main` — rebase or wait.
 - Repository tests use `sqflite_common_ffi` + in-memory DB. No mocks.
 - `integration_test/app_test.dart` needs a real device/emulator.
 - Pre-commit hook catches analyze+test failures — local green is the contract.
+
+### 2026-11-30 — Data refresh implemented (branch `data-refresh-2026-11`)
+
+Decisions taken as recommended (full history through 2026-10-31, repair 2024 coords, bundled
+Play update, 2025 default + partial 2026, release `1.3.0+7`, pipeline in `scripts/data/`).
+
+- New bundle: 378,795 rows / 376,408 unique ids, 2015-01-01 → 2026-10-31. DB 94,425,088 B,
+  zip 20,212,798 B (one flat entry), zip sha256 `a1a27ae15295fa4981b2858ffd084062b8da6e35964560a5d9bd657d6cae147b`.
+  Asset swapped; old zip backed up outside the repo during the change.
+- `scripts/data/` = `sources.json` (12 pinned resources + sha1) → `fetch.py` → `build_db.py` →
+  `verify_db.py` (10 checks, incl. id sets vs previous bundle, 2024 repair distance validation,
+  50 seeded xlsx spot-checks, and `kAssetDataVersion` ↔ `dataset_version` pairing).
+  Recipe: `docs/data-update.md`. Build ~16 s, fetch ~3 s, verify ~16 s.
+- App: DB now carries `dataset_meta`; `DatabaseService` re-extracts when the stored
+  `dataset_version` differs from `kAssetDataVersion` (so app updates actually deliver data).
+  `DatasetInfo` + `TrafficRepository.getDatasetInfo()` drive the dashboard default year and
+  partial-year UI: default = last complete year (2025), 2026 marked „delimično“, and YoY deltas
+  for 2026 sum Jan–Oct 2025 instead of the full year. About shows „Podaci od 2015. do 31.10.2026.“.
+- 2024 coordinates: 32,326 repaired (divide truncated/scaled ints down to the bbox), 4 rows with
+  a NULL coordinate. Before this change 32,328/32,330 2024 rows were plotted outside the country.
+- Status: `flutter analyze` clean, 136 tests green, `verify_db.py` 10/10. Remaining: Play Store
+  rollout (internal testing first) and the on-device upgrade test (install 1.2.1+6, then 1.3.0+7).
+- Environment note: in the agent sandbox `flutter` aborts writing its SDK cache; verification was
+  run against an APFS clone of the SDK outside the repo (HOME/PUB_CACHE redirected). Normal local
+  `flutter analyze` / `flutter test` need no workaround.

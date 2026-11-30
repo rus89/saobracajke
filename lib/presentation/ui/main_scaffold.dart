@@ -1,30 +1,26 @@
 // ABOUTME: Root scaffold with bottom navigation bar switching between dashboard, map, and about tabs.
 // ABOUTME: Uses IndexedStack to preserve tab state across navigation.
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:saobracajke/presentation/logic/dashboard_provider.dart';
 import 'package:saobracajke/presentation/ui/screens/about_screen.dart';
 import 'package:saobracajke/presentation/ui/screens/home_screen.dart';
 import 'package:saobracajke/presentation/ui/screens/map_screen.dart';
 
 //-------------------------------------------------------------------------------
-class MainScaffold extends StatefulWidget {
+class MainScaffold extends ConsumerStatefulWidget {
   const MainScaffold({super.key});
 
   @override
-  State<MainScaffold> createState() => _MainScaffoldState();
+  ConsumerState<MainScaffold> createState() => _MainScaffoldState();
 }
 
-class _MainScaffoldState extends State<MainScaffold> {
+class _MainScaffoldState extends ConsumerState<MainScaffold> {
   int _currentIndex = 0;
-
-  // The Screens
-  final List<Widget> _screens = [
-    const HomeScreen(),
-    const MapScreen(),
-    const AboutScreen(),
-  ];
 
   @override
   Widget build(BuildContext context) {
+    final datasetInfo = ref.watch(dashboardProvider).value?.datasetInfo;
     return Scaffold(
       body: Semantics(
         label: switch (_currentIndex) {
@@ -35,7 +31,11 @@ class _MainScaffoldState extends State<MainScaffold> {
         },
         child: IndexedStack(
           index: _currentIndex,
-          children: _screens,
+          children: [
+            const HomeScreen(),
+            const MapScreen(),
+            AboutScreen(datasetInfo: datasetInfo),
+          ],
         ),
       ),
       bottomNavigationBar: Semantics(

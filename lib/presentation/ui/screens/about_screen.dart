@@ -3,9 +3,11 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:saobracajke/core/theme/app_spacing.dart';
 import 'package:saobracajke/core/theme/app_theme.dart';
+import 'package:saobracajke/domain/models/dataset_info.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 const String _feedbackEmail = 'serbiaopendataapps@gmail.com';
@@ -15,7 +17,8 @@ const String playStoreUrl =
     'https://play.google.com/store/apps/details?id=com.serbiaOpenData.saobracajke';
 
 @visibleForTesting
-const String privacyPolicyUrl = 'https://sites.google.com/view/serbiaopendata/home';
+const String privacyPolicyUrl =
+    'https://sites.google.com/view/serbiaopendata/home';
 
 @visibleForTesting
 bool shouldShowRateTile({bool isWeb = kIsWeb}) => !isWeb;
@@ -51,7 +54,10 @@ SnackBar buildCopyableSnackBar(String target) {
 }
 
 class AboutScreen extends StatefulWidget {
-  const AboutScreen({super.key});
+  const AboutScreen({super.key, this.datasetInfo});
+
+  /// Coverage metadata of the bundled dataset; omitted when unavailable.
+  final DatasetInfo? datasetInfo;
 
   @override
   State<AboutScreen> createState() => _AboutScreenState();
@@ -142,8 +148,7 @@ class _AboutScreenState extends State<AboutScreen> {
                 icon: Icons.storage_outlined,
                 iconColor: AppTheme.semanticMaterialDamage,
                 title: 'Izvor podataka',
-                body:
-                    'Podaci u ovoj aplikaciji potiču sa portala otvorenih podataka Republike Srbije.',
+                body: buildDataSourceBody(widget.datasetInfo),
                 actionLabel: 'Otvori izvor',
                 onAction: () => _openExternalUrl(context, _datasetUrl),
               ),
@@ -194,6 +199,17 @@ class _AboutScreenState extends State<AboutScreen> {
       ),
     );
   }
+}
+
+/// Body of the data source card, including dataset coverage when available.
+@visibleForTesting
+String buildDataSourceBody(DatasetInfo? datasetInfo) {
+  const source =
+      'Podaci u ovoj aplikaciji potiču sa portala otvorenih podataka Republike Srbije.';
+  if (datasetInfo == null) return source;
+  final coverage =
+      'Podaci od ${datasetInfo.firstDate.year}. do ${DateFormat('d.M.yyyy').format(datasetInfo.latestDate)}.';
+  return '$source\n\n$coverage';
 }
 
 class _ActionCard extends StatelessWidget {

@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:saobracajke/domain/models/dataset_info.dart';
 import 'package:saobracajke/presentation/ui/screens/about_screen.dart';
 
 void main() {
@@ -257,7 +258,10 @@ void main() {
   group('isExternalHttpUrl', () {
     test('accepts https URLs', () {
       expect(isExternalHttpUrl('https://example.com'), isTrue);
-      expect(isExternalHttpUrl('https://sites.google.com/view/serbiaopendata/home'), isTrue);
+      expect(
+        isExternalHttpUrl('https://sites.google.com/view/serbiaopendata/home'),
+        isTrue,
+      );
     });
 
     test('accepts http URLs', () {
@@ -268,14 +272,54 @@ void main() {
       expect(isExternalHttpUrl('javascript:alert(1)'), isFalse);
       expect(isExternalHttpUrl('file:///etc/passwd'), isFalse);
       expect(isExternalHttpUrl('mailto:user@example.com'), isFalse);
-      expect(isExternalHttpUrl('intent://scan/#Intent;scheme=zxing;end'), isFalse);
-      expect(isExternalHttpUrl('data:text/html,<script>alert(1)</script>'), isFalse);
+      expect(
+        isExternalHttpUrl('intent://scan/#Intent;scheme=zxing;end'),
+        isFalse,
+      );
+      expect(
+        isExternalHttpUrl('data:text/html,<script>alert(1)</script>'),
+        isFalse,
+      );
     });
 
     test('rejects empty and malformed input', () {
       expect(isExternalHttpUrl(''), isFalse);
       expect(isExternalHttpUrl('   '), isFalse);
       expect(isExternalHttpUrl('not-a-url'), isFalse);
+    });
+  });
+
+  group('dataset coverage', () {
+    testWidgets('shows dataset coverage when dataset info is provided', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: AboutScreen(
+            datasetInfo: DatasetInfo(
+              version: '2026-11',
+              firstDate: DateTime(2015, 1, 1),
+              latestDate: DateTime(2026, 10, 31),
+              rowCount: 378795,
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(
+        find.textContaining('Podaci od 2015. do 31.10.2026.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('omits dataset coverage when no dataset info is provided', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(const MaterialApp(home: AboutScreen()));
+      await tester.pump();
+
+      expect(find.textContaining('Podaci od'), findsNothing);
     });
   });
 }

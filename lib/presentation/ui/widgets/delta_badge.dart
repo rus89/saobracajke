@@ -10,11 +10,15 @@ class DeltaBadge extends StatelessWidget {
     required this.delta,
     this.trailing,
     this.showArrow = true,
+    this.comparisonLabel = 'prošlu godinu',
   });
 
   final int delta;
   final String? trailing;
   final bool showArrow;
+
+  /// Comparison period used in the semantic label, e.g. "isti period 2025".
+  final String comparisonLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -25,15 +29,15 @@ class DeltaBadge extends StatelessWidget {
     if (delta > 0) {
       color = AppTheme.error;
       arrow = Icons.arrow_upward;
-      semanticLabel = 'Porast za $delta u odnosu na prošlu godinu';
+      semanticLabel = 'Porast za $delta u odnosu na $comparisonLabel';
     } else if (delta < 0) {
       color = AppTheme.primary;
       arrow = Icons.arrow_downward;
-      semanticLabel = 'Pad za ${-delta} u odnosu na prošlu godinu';
+      semanticLabel = 'Pad za ${-delta} u odnosu na $comparisonLabel';
     } else {
       color = AppTheme.textSecondary;
       arrow = null;
-      semanticLabel = 'Bez promene u odnosu na prošlu godinu';
+      semanticLabel = 'Bez promene u odnosu na $comparisonLabel';
     }
     final bg = color.withValues(alpha: 0.12);
     final sign = delta > 0 ? '+' : '';

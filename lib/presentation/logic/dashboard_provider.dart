@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/di/repository_providers.dart';
 import '../../domain/accident_types.dart';
+import '../../domain/models/dataset_info.dart';
 import '../../domain/repositories/traffic_repository.dart';
 
 const _keySelectedYear = 'dashboard_selected_year';
@@ -31,9 +32,13 @@ class DashboardState {
     this.monthlyAccidents = const {},
     this.typeMonthlyAccidents = const {},
     this.stationAccidents = const {},
+    this.datasetInfo,
   });
   final List<String> departments;
   final List<int> availableYears;
+
+  /// Coverage/version metadata of the bundled dataset, when available.
+  final DatasetInfo? datasetInfo;
 
   final String? selectedDept;
   final int? selectedYear;
@@ -66,6 +71,20 @@ class DashboardState {
   int get injuriesDelta => injuriesCount - _injuriesPrev;
   int get materialDamageDelta => materialDamageCount - _materialDamagePrev;
 
+  /// Latest year covered only partly, or null when every year is complete.
+  int? get partialYear {
+    final info = datasetInfo;
+    return (info != null && info.isLatestYearPartial) ? info.latestYear : null;
+  }
+
+  /// Whether the selected year is the latest, partially covered year.
+  bool get isSelectedYearPartial =>
+      selectedYear != null && selectedYear == partialYear;
+
+  /// Last month with records in the selected partial year, else null.
+  int? get partialThroughMonth =>
+      isSelectedYearPartial ? datasetInfo!.partialThroughMonth : null;
+
   DashboardState copyWith({
     List<String>? departments,
     List<int>? availableYears,
@@ -82,6 +101,7 @@ class DashboardState {
     Map<int, int>? monthlyAccidents,
     Map<String, Map<int, int>>? typeMonthlyAccidents,
     Map<String, int>? stationAccidents,
+    DatasetInfo? datasetInfo,
   }) {
     return DashboardState(
       departments: departments ?? this.departments,
@@ -105,6 +125,7 @@ class DashboardState {
       monthlyAccidents: monthlyAccidents ?? this.monthlyAccidents,
       typeMonthlyAccidents: typeMonthlyAccidents ?? this.typeMonthlyAccidents,
       stationAccidents: stationAccidents ?? this.stationAccidents,
+      datasetInfo: datasetInfo ?? this.datasetInfo,
     );
   }
 }
@@ -125,21 +146,25 @@ class DashboardNotifier extends AsyncNotifier<DashboardState> {
   Future<DashboardState> _initialize() async {
     final depts = await _repo.getDepartments();
     final years = await _repo.getAvailableYears();
-    final defaultYear = years.isNotEmpty ? years.first : DateTime.now().year;
+    final datasetInfo = await _repo.getDatasetInfo();
+    final defaultYear = _defaultSelectedYear(years, datasetInfo);
 
     // Restore saved filters; ignore values that are no longer valid.
     final savedYear = _prefs.getInt(_keySelectedYear);
     final savedDept = _prefs.getString(_keySelectedDept);
-    final initialYear =
-        (savedYear != null && years.contains(savedYear)) ? savedYear : defaultYear;
-    final initialDept =
-        (savedDept != null && depts.contains(savedDept)) ? savedDept : null;
+    final initialYear = (savedYear != null && years.contains(savedYear))
+        ? savedYear
+        : defaultYear;
+    final initialDept = (savedDept != null && depts.contains(savedDept))
+        ? savedDept
+        : null;
 
     final baseState = DashboardState(
       departments: depts,
       availableYears: years,
       selectedYear: initialYear,
       selectedDept: initialDept,
+      datasetInfo: datasetInfo,
     );
     return _loadDashboardData(baseState);
   }
@@ -148,11 +173,12 @@ class DashboardNotifier extends AsyncNotifier<DashboardState> {
     if (current.selectedYear == null) return current;
     final year = current.selectedYear!;
     final dept = current.selectedDept;
+    final throughMonth = current.partialThroughMonth;
     final results = await Future.wait([
       _repo.getTotalAccidentsForYear(year, department: dept),
-      _repo.getTotalAccidentsForYear(year - 1, department: dept),
+      _previousYearTotal(year, dept, throughMonth),
       _repo.getAccidentTypeCountsForYear(year, department: dept),
-      _repo.getAccidentTypeCountsForYear(year - 1, department: dept),
+      _previousYearTypeCounts(year, dept, throughMonth),
       _repo.getTopCitiesForYear(year, department: dept),
       _repo.getAccidentsBySeasonForYear(year, department: dept),
       _repo.getAccidentsByTimeOfDayForYear(year, department: dept),
@@ -176,6 +202,61 @@ class DashboardNotifier extends AsyncNotifier<DashboardState> {
       typeMonthlyAccidents: results[9] as Map<String, Map<int, int>>,
       stationAccidents: results[10] as Map<String, int>,
     );
+  }
+
+  /// Year the dashboard opens on: the last complete year when the newest
+  /// dataset year is still partial, otherwise the newest available year.
+  int _defaultSelectedYear(List<int> years, DatasetInfo? datasetInfo) {
+    final lastCompleteYear = datasetInfo?.lastCompleteYear;
+    if (lastCompleteYear != null && years.contains(lastCompleteYear)) {
+      return lastCompleteYear;
+    }
+    return years.isNotEmpty ? years.first : DateTime.now().year;
+  }
+
+  /// Previous-year accident total used for the delta. For a partial year this
+  /// sums the same months of the previous year, keeping the periods comparable.
+  Future<int> _previousYearTotal(
+    int year,
+    String? dept,
+    int? throughMonth,
+  ) async {
+    if (throughMonth == null) {
+      return _repo.getTotalAccidentsForYear(year - 1, department: dept);
+    }
+    final months = await _repo.getAccidentsByMonthForYear(
+      year - 1,
+      department: dept,
+    );
+    return _sumThroughMonth(months, throughMonth);
+  }
+
+  /// Previous-year type counts used for the deltas, restricted to the same
+  /// months of the previous year when the selected year is partial.
+  Future<Map<String, int>> _previousYearTypeCounts(
+    int year,
+    String? dept,
+    int? throughMonth,
+  ) async {
+    if (throughMonth == null) {
+      return _repo.getAccidentTypeCountsForYear(year - 1, department: dept);
+    }
+    final byType = await _repo.getAccidentTypesByMonthForYear(
+      year - 1,
+      department: dept,
+    );
+    return {
+      for (final entry in byType.entries)
+        entry.key: _sumThroughMonth(entry.value, throughMonth),
+    };
+  }
+
+  int _sumThroughMonth(Map<int, int> months, int throughMonth) {
+    var total = 0;
+    for (final entry in months.entries) {
+      if (entry.key <= throughMonth) total += entry.value;
+    }
+    return total;
   }
 
   /// Transitions to loading, runs [action], and sets the result or error.

@@ -9,6 +9,7 @@ class YearDepartmentFilter extends StatelessWidget {
     super.key,
     required this.selectedYear,
     required this.availableYears,
+    this.partialYear,
     required this.selectedDept,
     required this.departments,
     required this.onYearChanged,
@@ -17,6 +18,9 @@ class YearDepartmentFilter extends StatelessWidget {
 
   final int? selectedYear;
   final List<int> availableYears;
+
+  /// Newest year with data for only part of the year, marked in the picker.
+  final int? partialYear;
   final String? selectedDept;
   final List<String> departments;
   final ValueChanged<int?>? onYearChanged;
@@ -33,7 +37,10 @@ class YearDepartmentFilter extends StatelessWidget {
               value: selectedYear,
               items: availableYears
                   .map(
-                    (y) => DropdownMenuItem(value: y, child: Text(y.toString())),
+                    (y) => DropdownMenuItem(
+                      value: y,
+                      child: _YearLabel(year: y, isPartial: y == partialYear),
+                    ),
                   )
                   .toList(),
               hint: 'Godina',
@@ -116,6 +123,35 @@ class _Chip<T> extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _YearLabel extends StatelessWidget {
+  const _YearLabel({required this.year, required this.isPartial});
+
+  final int year;
+  final bool isPartial;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!isPartial) return Text(year.toString());
+    final theme = Theme.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(year.toString()),
+        Text(
+          'delimično',
+          maxLines: 1,
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: AppTheme.textMuted,
+            fontSize: 9,
+            height: 1.1,
+          ),
+        ),
+      ],
     );
   }
 }

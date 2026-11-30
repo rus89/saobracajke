@@ -17,6 +17,7 @@ class SectionOneHeader extends StatelessWidget {
     required this.injuriesDelta,
     required this.materialDamageAccidents,
     required this.materialDamageAccidentsDelta,
+    this.comparisonNote,
   });
 
   final int totalAccidents;
@@ -28,14 +29,27 @@ class SectionOneHeader extends StatelessWidget {
   final int materialDamageAccidents;
   final int materialDamageAccidentsDelta;
 
+  /// Period the deltas compare against, e.g. "jan-okt 2025" for a partial
+  /// year. Null means the previous full calendar year.
+  final String? comparisonNote;
+
   @override
   Widget build(BuildContext context) {
+    final comparisonLabel = comparisonNote ?? 'prošlu godinu';
+    final heroTrailing = comparisonNote == null
+        ? 'vs prošle godine'
+        : 'vs $comparisonNote';
     return Semantics(
       label:
           'Key metrics: $totalAccidents total accidents, trend $delta vs last year. Injuries: $injuries, Fatalities: $fatalities, Material damage: $materialDamageAccidents',
       child: Column(
         children: [
-          _HeroCard(total: totalAccidents, delta: delta),
+          _HeroCard(
+            total: totalAccidents,
+            delta: delta,
+            comparisonLabel: comparisonLabel,
+            comparisonTrailing: heroTrailing,
+          ),
           const SizedBox(height: AppSpacing.lg),
           _MiniGrid(
             injuries: injuries,
@@ -44,6 +58,7 @@ class SectionOneHeader extends StatelessWidget {
             fatalitiesDelta: fatalitiesDelta,
             materialDamage: materialDamageAccidents,
             materialDamageDelta: materialDamageAccidentsDelta,
+            comparisonLabel: comparisonLabel,
           ),
         ],
       ),
@@ -52,10 +67,17 @@ class SectionOneHeader extends StatelessWidget {
 }
 
 class _HeroCard extends StatelessWidget {
-  const _HeroCard({required this.total, required this.delta});
+  const _HeroCard({
+    required this.total,
+    required this.delta,
+    required this.comparisonLabel,
+    required this.comparisonTrailing,
+  });
 
   final int total;
   final int delta;
+  final String comparisonLabel;
+  final String comparisonTrailing;
 
   @override
   Widget build(BuildContext context) {
@@ -83,10 +105,7 @@ class _HeroCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'UKUPNO NESREĆA',
-                  style: theme.textTheme.labelSmall,
-                ),
+                Text('UKUPNO NESREĆA', style: theme.textTheme.labelSmall),
                 const SizedBox(height: AppSpacing.sm),
                 Text(
                   NumberFormat('#,###').format(total),
@@ -95,7 +114,8 @@ class _HeroCard extends StatelessWidget {
                 const SizedBox(height: AppSpacing.md),
                 DeltaBadge(
                   delta: delta,
-                  trailing: 'vs prošle godine',
+                  trailing: comparisonTrailing,
+                  comparisonLabel: comparisonLabel,
                   showArrow: true,
                 ),
               ],
@@ -115,6 +135,7 @@ class _MiniGrid extends StatelessWidget {
     required this.fatalitiesDelta,
     required this.materialDamage,
     required this.materialDamageDelta,
+    required this.comparisonLabel,
   });
 
   final int injuries;
@@ -123,6 +144,7 @@ class _MiniGrid extends StatelessWidget {
   final int fatalitiesDelta;
   final int materialDamage;
   final int materialDamageDelta;
+  final String comparisonLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -136,6 +158,7 @@ class _MiniGrid extends StatelessWidget {
             delta: injuriesDelta,
             color: AppTheme.semanticInjuries,
             icon: Icons.personal_injury,
+            comparisonLabel: comparisonLabel,
           ),
           _MiniStat(
             label: 'POGINULI',
@@ -143,6 +166,7 @@ class _MiniGrid extends StatelessWidget {
             delta: fatalitiesDelta,
             color: AppTheme.semanticFatalities,
             icon: Icons.heart_broken,
+            comparisonLabel: comparisonLabel,
           ),
           _MiniStat(
             label: 'MAT. ŠTETA',
@@ -150,6 +174,7 @@ class _MiniGrid extends StatelessWidget {
             delta: materialDamageDelta,
             color: AppTheme.semanticMaterialDamage,
             icon: Icons.build,
+            comparisonLabel: comparisonLabel,
           ),
         ];
         if (narrow) {
@@ -182,6 +207,7 @@ class _MiniStat extends StatelessWidget {
     required this.delta,
     required this.color,
     required this.icon,
+    required this.comparisonLabel,
   });
 
   final String label;
@@ -189,6 +215,7 @@ class _MiniStat extends StatelessWidget {
   final int delta;
   final Color color;
   final IconData icon;
+  final String comparisonLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -219,7 +246,7 @@ class _MiniStat extends StatelessWidget {
           const SizedBox(height: AppSpacing.xs),
           Text(label, style: theme.textTheme.labelSmall),
           const SizedBox(height: AppSpacing.sm),
-          DeltaBadge(delta: delta),
+          DeltaBadge(delta: delta, comparisonLabel: comparisonLabel),
         ],
       ),
     );

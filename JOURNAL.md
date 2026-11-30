@@ -192,3 +192,18 @@ AAB built by Milan at 12:32 and submitted for review the same day.
   The Play testing APKs also preserved the selected year and showed coverage
   through 31 October 2026 on relaunch. Version code 7 was already published to
   production when these checks ran.
+
+### 2026-11-30 — Android signing and map privacy
+
+- Gradle requires the upload keystore, alias, and both passwords for release
+  APKs and bundles. A checkout without signing can still build a debug APK.
+- Play Console shows production 1.3.0 and open and closed testing 1.0.0. The
+  production APK requests CARTO tiles. The 1.0.0 tag and the current map source
+  request OpenStreetMap tiles. Check the tile provider in each distributed
+  build when reviewing the app-wide Data safety declaration.
+- The saved declaration says no data is collected or shared. [CARTO's basemap
+  terms](https://www.carto.com/legal/basemap-terms/index.html#s10) describe source
+  IP processing and retention of truncated request logs for 30 days in the US.
+  [Google Play's guidance](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en)
+  ties the data type to actual use. Establish how each provider uses request
+  IPs and whether the sharing exemption applies before changing the declaration.

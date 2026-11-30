@@ -15,6 +15,7 @@ Use this when preparing an app update for the Play Store.
   security add-generic-password -a "$USER" -s "saobracajke-upload-keystore" -w <password> -U
   ```
 - `build.gradle.kts` reads `RELEASE_STORE_PASSWORD` and `RELEASE_KEY_PASSWORD` from the environment first, falling back to `key.properties` values if set. `scripts/build-release.sh` is the supported entry point — it pulls the password from Keychain and exports those env vars.
+- Android release APK and AAB builds require the upload keystore file, key alias, and both passwords. Configure signing before packaging a release.
 - Create an upload keystore if needed: [Flutter signing docs](https://docs.flutter.dev/deployment/android#signing-the-app).
 - App is enrolled in Google Play App Signing — if the upload key is ever compromised, request a reset via Play Console.
 

@@ -343,6 +343,7 @@ class SqliteTrafficRepository implements TrafficRepository {
     String whereClause,
     List<Object?> args, {
     int? limit,
+    int offset = 0,
   }) async {
     final db = await _db;
     final sql =
@@ -363,7 +364,7 @@ class SqliteTrafficRepository implements TrafficRepository {
       JOIN types t ON a.type_id = t.id
       WHERE $whereClause
       ORDER BY a.date_and_time DESC, a.rowid ASC
-      ${limit == null ? '' : 'LIMIT $limit'}
+      ${limit == null ? '' : 'LIMIT $limit OFFSET $offset'}
     ''';
 
     final result = await db.rawQuery(sql, args);
@@ -374,6 +375,9 @@ class SqliteTrafficRepository implements TrafficRepository {
   Future<List<AccidentMapCluster>> getAccidentMapClusters(
     int year, {
     String? department,
+    String? station,
+    int? month,
+    String? severity,
     required double cellSize,
     AccidentMapBounds? bounds,
   }) async {
@@ -384,7 +388,13 @@ class SqliteTrafficRepository implements TrafficRepository {
         'Must be finite and positive',
       );
     }
-    final filter = _mapFilter(year, department: department, bounds: bounds);
+    final filter = await _mapFilter((
+      year: year,
+      department: department,
+      station: station,
+      month: month,
+      severity: severity,
+    ), bounds: bounds);
     final db = await _db;
     final rows = await db.rawQuery(
       '''
@@ -417,31 +427,137 @@ class SqliteTrafficRepository implements TrafficRepository {
   Future<List<AccidentModel>> getAccidentMapPins(
     int year, {
     String? department,
+    String? station,
+    int? month,
+    String? severity,
     required AccidentMapBounds bounds,
   }) async {
-    final filter = _mapFilter(year, department: department, bounds: bounds);
+    final filter = await _mapFilter((
+      year: year,
+      department: department,
+      station: station,
+      month: month,
+      severity: severity,
+    ), bounds: bounds);
     return _queryAccidents(filter.whereClause, filter.args);
   }
 
-  ({String whereClause, List<Object?> args}) _mapFilter(
+  @override
+  Future<List<String>> getAccidentStations(
     int year, {
     String? department,
+  }) async {
+    final filter = await _accidentFilter((
+      year: year,
+      department: department,
+      station: null,
+      month: null,
+      severity: null,
+    ));
+    final db = await _db;
+    final rows = await db.rawQuery('''
+      SELECT DISTINCT s.name
+      FROM accidents a
+      JOIN stations s ON a.station_id = s.id
+      JOIN departments d ON a.department_id = d.id
+      WHERE ${filter.whereClause}
+      ORDER BY s.name ASC
+    ''', filter.args);
+    return rows.map((row) => row['name'] as String).toList();
+  }
+
+  @override
+  Future<int> getAccidentResultCount(AccidentFilters filters) async {
+    final filter = await _accidentFilter(filters);
+    final db = await _db;
+    final rows = await db.rawQuery('''
+      SELECT COUNT(*) FROM accidents a
+      JOIN departments d ON a.department_id = d.id
+      WHERE ${filter.whereClause}
+    ''', filter.args);
+    return Sqflite.firstIntValue(rows) ?? 0;
+  }
+
+  @override
+  Future<List<AccidentModel>> getAccidentResults(
+    AccidentFilters filters, {
+    required int offset,
+    required int limit,
+  }) async {
+    if (offset < 0) {
+      throw ArgumentError.value(offset, 'offset', 'Must be nonnegative');
+    }
+    if (limit <= 0) {
+      throw ArgumentError.value(limit, 'limit', 'Must be positive');
+    }
+    final filter = await _accidentFilter(filters);
+    return _queryAccidents(
+      filter.whereClause,
+      filter.args,
+      limit: limit,
+      offset: offset,
+    );
+  }
+
+  Future<({String whereClause, List<Object?> args})> _accidentFilter(
+    AccidentFilters filters,
+  ) async {
+    final month = filters.month;
+    if (month != null && (month < 1 || month > 12)) {
+      throw ArgumentError.value(month, 'month', 'Must be between 1 and 12');
+    }
+    final start = DateTime(filters.year, month ?? 1);
+    final end = month == null
+        ? DateTime(filters.year + 1)
+        : DateTime(filters.year, month + 1);
+    String dateBound(DateTime date) =>
+        '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-01';
+    var whereClause = 'a.date_and_time >= ? AND a.date_and_time < ?';
+    final args = <Object?>[dateBound(start), dateBound(end)];
+    if (filters.department != null && filters.department!.isNotEmpty) {
+      whereClause += ' AND d.name = ?';
+      args.add(filters.department);
+    }
+    if (filters.station != null && filters.station!.isNotEmpty) {
+      whereClause +=
+          ' AND a.station_id IN (SELECT id FROM stations WHERE name = ?)';
+      args.add(filters.station);
+    }
+    if (filters.severity != null && filters.severity!.isNotEmpty) {
+      final db = await _db;
+      final types = await db.query('types');
+      final canonical = AccidentTypes.normalize(filters.severity);
+      final ids = types
+          .where(
+            (row) =>
+                AccidentTypes.normalize(row['name'] as String?) == canonical,
+          )
+          .map((row) => row['id'])
+          .toList();
+      if (ids.isEmpty) {
+        whereClause += ' AND 0 = 1';
+      } else {
+        whereClause +=
+            ' AND a.type_id IN (${List.filled(ids.length, '?').join(', ')})';
+        args.addAll(ids);
+      }
+    }
+    return (whereClause: whereClause, args: args);
+  }
+
+  Future<({String whereClause, List<Object?> args})> _mapFilter(
+    AccidentFilters filters, {
     AccidentMapBounds? bounds,
-  }) {
-    var whereClause = '''
-      a.date_and_time >= ? AND a.date_and_time < ?
+  }) async {
+    final filter = await _accidentFilter(filters);
+    var whereClause =
+        '''
+      ${filter.whereClause}
       AND a.latitude BETWEEN -85.05112878 AND 85.05112878
       AND a.longitude BETWEEN -180 AND 180
       AND a.latitude != 0 AND a.longitude != 0
     ''';
-    final args = <Object?>[
-      '${year.toString().padLeft(4, '0')}-01-01',
-      '${(year + 1).toString().padLeft(4, '0')}-01-01',
-    ];
-    if (department != null && department.isNotEmpty) {
-      whereClause += ' AND d.name = ?';
-      args.add(department);
-    }
+    final args = filter.args;
     if (bounds != null) {
       whereClause += '''
         AND a.latitude BETWEEN ? AND ?

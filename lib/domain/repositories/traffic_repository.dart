@@ -4,6 +4,14 @@ import '../models/accident_map_cluster.dart';
 import '../models/accident_model.dart';
 import '../models/dataset_info.dart';
 
+typedef AccidentFilters = ({
+  int year,
+  String? department,
+  String? station,
+  int? month,
+  String? severity,
+});
+
 /// Contract for traffic/accident data access.
 /// Presentation and business logic depend on this interface;
 /// the concrete implementation lives in the data layer.
@@ -47,9 +55,22 @@ abstract class TrafficRepository {
     String? keyword,
   });
 
+  Future<List<String>> getAccidentStations(int year, {String? department});
+
+  Future<int> getAccidentResultCount(AccidentFilters filters);
+
+  Future<List<AccidentModel>> getAccidentResults(
+    AccidentFilters filters, {
+    required int offset,
+    required int limit,
+  });
+
   Future<List<AccidentMapCluster>> getAccidentMapClusters(
     int year, {
     String? department,
+    String? station,
+    int? month,
+    String? severity,
     required double cellSize,
     AccidentMapBounds? bounds,
   });
@@ -57,6 +78,9 @@ abstract class TrafficRepository {
   Future<List<AccidentModel>> getAccidentMapPins(
     int year, {
     String? department,
+    String? station,
+    int? month,
+    String? severity,
     required AccidentMapBounds bounds,
   });
 

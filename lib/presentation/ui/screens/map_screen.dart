@@ -2,7 +2,6 @@
 // ABOUTME: Shares the dashboard filters and opens accident details from pins.
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -14,9 +13,11 @@ import 'package:saobracajke/core/theme/app_theme.dart';
 import 'package:saobracajke/domain/accident_types.dart';
 import 'package:saobracajke/domain/models/accident_map_cluster.dart';
 import 'package:saobracajke/domain/models/accident_model.dart';
+import 'package:saobracajke/domain/repositories/traffic_repository.dart';
 import 'package:saobracajke/presentation/logic/accidents_provider.dart';
 import 'package:saobracajke/presentation/logic/dashboard_provider.dart';
 import 'package:saobracajke/presentation/ui/widgets/map/accident_detail_sheet.dart';
+import 'package:saobracajke/presentation/ui/widgets/map/accident_results_list.dart';
 import 'package:saobracajke/presentation/ui/widgets/map/glassy_fab.dart';
 import 'package:saobracajke/presentation/ui/widgets/map/map_legend.dart';
 import 'package:saobracajke/presentation/ui/widgets/year_department_filter.dart';
@@ -46,7 +47,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   static final _countFormat = NumberFormat.decimalPattern('sr_Latn');
   static final _serbiaFit = CameraFit.bounds(
     bounds: LatLngBounds(const LatLng(41.8, 18.75), const LatLng(46.25, 23.05)),
-    padding: const EdgeInsets.fromLTRB(20, 100, 20, 48),
+    padding: const EdgeInsets.fromLTRB(20, 20, 20, 48),
     maxZoom: _nationalZoom,
   );
 
@@ -54,6 +55,11 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   Timer? _viewportTimer;
   AccidentMapViewport? _viewport;
   AccidentMapViewport? _pendingViewport;
+  String? _station;
+  int? _month;
+  String? _severity;
+  ({int year, String? department})? _stationScope;
+  bool _showResults = false;
 
   @override
   void initState() {
@@ -113,10 +119,43 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     final filters = dashboard.value;
     final viewport = _viewport;
     final year = filters?.selectedYear;
-    final request = viewport != null && year != null && !dashboard.isLoading
-        ? accidentMapProvider((
+    final scope = year == null
+        ? null
+        : (year: year, department: filters?.selectedDept);
+    final stations = scope == null
+        ? null
+        : ref.watch(accidentStationsProvider(scope));
+    if (_stationScope != scope ||
+        (stations?.hasValue == true &&
+            !stations!.requireValue.contains(_station))) {
+      _station = null;
+    }
+    _stationScope = scope;
+    final AccidentFilters? selected = year == null
+        ? null
+        : (
             year: year,
             department: filters?.selectedDept,
+            station: _station,
+            month: _month,
+            severity: _severity,
+          );
+    final localFilters =
+        _station != null || _month != null || _severity != null;
+    final count = !_showResults && selected != null && localFilters
+        ? ref.watch(accidentResultCountProvider(selected))
+        : null;
+    final request =
+        !_showResults &&
+            viewport != null &&
+            selected != null &&
+            !dashboard.isLoading
+        ? accidentMapProvider((
+            year: selected.year,
+            department: selected.department,
+            station: selected.station,
+            month: selected.month,
+            severity: selected.severity,
             viewport: viewport,
           ))
         : null;
@@ -125,135 +164,253 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     final markers = data == null ? const <Marker>[] : _buildMarkers(data);
     final mapReady = viewport != null;
 
-    return Scaffold(
+    final scaffold = Scaffold(
       appBar: AppBar(
-        title: const Text('Mapa Nesreća'),
+        title: Text(_showResults ? 'Lista nezgoda' : 'Mapa Nesreća'),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.filter_list),
-            onPressed: _showFilterDialog,
-            tooltip: 'Filteri',
-            style: IconButton.styleFrom(
-              minimumSize: const Size(
-                AppSpacing.minTouchTarget,
-                AppSpacing.minTouchTarget,
-              ),
+          Tooltip(
+            message: _showResults ? 'Prikaži mapu' : 'Prikaži listu nezgoda',
+            child: TextButton.icon(
+              icon: Icon(_showResults ? Icons.map_outlined : Icons.list_alt),
+              onPressed: () => setState(() => _showResults = !_showResults),
+              label: Text(_showResults ? 'Na mapu' : 'Lista'),
             ),
           ),
         ],
       ),
-      body: Stack(
+      body: Column(
         children: [
-          if (filters != null || mapReady)
-            FlutterMap(
-              mapController: _mapController,
-              options: MapOptions(
-                initialCameraFit: _serbiaFit,
-                minZoom: 5.5,
-                maxZoom: 18,
-                onMapReady: _onMapReady,
-                onMapEvent: _onMapEvent,
-              ),
-              children: [
-                if (widget.showBasemap)
-                  TileLayer(
-                    tileProvider: widget.tileProvider,
-                    urlTemplate:
-                        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                    userAgentPackageName: 'com.serbiaOpenData.saobracajke',
-                    panBuffer: 0,
-                  ),
-                MarkerLayer(markers: markers, rotate: true),
-                if (widget.showBasemap)
-                  SimpleAttributionWidget(
-                    alignment: Alignment.bottomLeft,
-                    source: const Text('OpenStreetMap contributors'),
-                    onTap: () => unawaited(
-                      launchUrl(
-                        Uri.https('www.openstreetmap.org', '/copyright'),
-                      ),
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(context).height * 0.4,
+            ),
+            child: SingleChildScrollView(
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.sm),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    YearDepartmentFilter(
+                      selectedYear: filters?.selectedYear,
+                      availableYears: filters?.availableYears ?? const [],
+                      partialYear: filters?.partialYear,
+                      selectedDept: filters?.selectedDept,
+                      departments: filters?.departments ?? const [],
+                      onYearChanged: (year) {
+                        if (year != null) {
+                          unawaited(
+                            ref.read(dashboardProvider.notifier).setYear(year),
+                          );
+                        }
+                      },
+                      onDepartmentChanged: (department) {
+                        unawaited(
+                          ref
+                              .read(dashboardProvider.notifier)
+                              .setDepartment(department),
+                        );
+                      },
                     ),
-                  ),
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final width = constraints.maxWidth;
+                        final wide = width >= 580;
+                        final optionWidth = wide
+                            ? (width - AppSpacing.sm * 2) / 3
+                            : (width - AppSpacing.sm) / 2;
+                        return Wrap(
+                          spacing: AppSpacing.sm,
+                          children: [
+                            _filter<String>(
+                              width: wide ? optionWidth : width,
+                              label: 'Stanica',
+                              value: _station,
+                              all: 'Sve stanice',
+                              items: {
+                                for (final station
+                                    in stations?.asData?.value ?? <String>[])
+                                  station: station,
+                              },
+                              onChanged: (value) =>
+                                  setState(() => _station = value),
+                            ),
+                            _filter<int>(
+                              width: optionWidth,
+                              label: 'Mesec',
+                              value: _month,
+                              all: 'Svi meseci',
+                              items: {
+                                for (var month = 1; month <= 12; month++)
+                                  month: const [
+                                    'Januar',
+                                    'Februar',
+                                    'Mart',
+                                    'April',
+                                    'Maj',
+                                    'Jun',
+                                    'Jul',
+                                    'Avgust',
+                                    'Septembar',
+                                    'Oktobar',
+                                    'Novembar',
+                                    'Decembar',
+                                  ][month - 1],
+                              },
+                              onChanged: (value) =>
+                                  setState(() => _month = value),
+                            ),
+                            _filter<String>(
+                              width: optionWidth,
+                              label: 'Težina',
+                              value: _severity,
+                              all: 'Sve težine',
+                              items: {
+                                for (final type in [
+                                  AccidentTypes.fatalities,
+                                  AccidentTypes.injuries,
+                                  AccidentTypes.materialDamage,
+                                ])
+                                  type: AccidentTypes.displayLabel(type),
+                              },
+                              onChanged: (value) =>
+                                  setState(() => _severity = value),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                    if (stations?.hasError == true)
+                      TextButton(
+                        onPressed: () =>
+                            ref.invalidate(accidentStationsProvider(scope!)),
+                        child: const Text('Pokušaj ponovo učitavanje stanica'),
+                      ),
+                    if (!_showResults)
+                      _buildStatus(
+                        dashboard: dashboard,
+                        accidents: accidents,
+                        total: localFilters
+                            ? count?.asData?.value
+                            : filters?.totalAccidents,
+                        countError: count?.hasError ?? false,
+                        retry: () {
+                          if (request != null) ref.invalidate(request);
+                          if (selected != null) {
+                            ref.invalidate(
+                              accidentResultCountProvider(selected),
+                            );
+                          }
+                        },
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: IndexedStack(
+              index: _showResults ? 1 : 0,
+              children: [
+                Stack(
+                  children: [
+                    if (filters != null || mapReady)
+                      FlutterMap(
+                        mapController: _mapController,
+                        options: MapOptions(
+                          initialCameraFit: _serbiaFit,
+                          minZoom: 5.5,
+                          maxZoom: 18,
+                          onMapReady: _onMapReady,
+                          onMapEvent: _onMapEvent,
+                        ),
+                        children: [
+                          if (widget.showBasemap && !_showResults)
+                            TileLayer(
+                              tileProvider: widget.tileProvider,
+                              urlTemplate:
+                                  'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                              userAgentPackageName:
+                                  'com.serbiaOpenData.saobracajke',
+                              panBuffer: 0,
+                            ),
+                          MarkerLayer(markers: markers, rotate: true),
+                          if (widget.showBasemap && !_showResults)
+                            SimpleAttributionWidget(
+                              alignment: Alignment.bottomLeft,
+                              source: const Text('OpenStreetMap contributors'),
+                              onTap: () => unawaited(
+                                launchUrl(
+                                  Uri.https(
+                                    'www.openstreetmap.org',
+                                    '/copyright',
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    Positioned(
+                      bottom: 20 + MediaQuery.paddingOf(context).bottom,
+                      left: 20,
+                      child: const MapLegend(),
+                    ),
+                  ],
+                ),
+                if (_showResults)
+                  selected != null
+                      ? AccidentResultsList(filters: selected)
+                      : Padding(
+                          padding: const EdgeInsets.all(AppSpacing.md),
+                          child: _buildStatus(
+                            dashboard: dashboard,
+                            accidents: null,
+                            total: null,
+                            countError: false,
+                            retry: null,
+                          ),
+                        )
+                else
+                  const SizedBox.shrink(),
               ],
             ),
-          Positioned(
-            bottom: 20 + MediaQuery.paddingOf(context).bottom,
-            left: 20,
-            child: const MapLegend(),
-          ),
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: _buildFilterOverlay(
-              filters,
-              status: _buildStatus(
-                dashboard: dashboard,
-                accidents: accidents,
-                retry: request == null ? null : () => ref.invalidate(request),
-              ),
-            ),
           ),
         ],
       ),
-      floatingActionButton: mapReady ? _buildMapControls() : null,
+      floatingActionButton: mapReady && !_showResults
+          ? _buildMapControls()
+          : null,
+    );
+    return Semantics(
+      localeForSubtree: const Locale('sr', 'RS'),
+      child: scaffold,
     );
   }
 
-  Widget _buildFilterOverlay(
-    DashboardState? filters, {
-    required Widget status,
+  Widget _filter<T>({
+    required double width,
+    required String label,
+    required T? value,
+    required String all,
+    required Map<T, String> items,
+    required ValueChanged<T?> onChanged,
   }) {
-    return SafeArea(
-      bottom: false,
+    return SizedBox(
+      width: width,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.md,
-          AppSpacing.md,
-          AppSpacing.md,
-          0,
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-            child: Container(
-              padding: const EdgeInsets.all(AppSpacing.sm),
-              decoration: BoxDecoration(
-                color: AppTheme.surface.withValues(alpha: 0.92),
-                border: Border.all(color: AppTheme.outline),
-                borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+        padding: const EdgeInsets.only(top: AppSpacing.sm),
+        child: DropdownButtonFormField<T>(
+          initialValue: value,
+          decoration: InputDecoration(labelText: label),
+          isExpanded: true,
+          items: [
+            DropdownMenuItem<T>(value: null, child: Text(all)),
+            for (final entry in items.entries)
+              DropdownMenuItem<T>(
+                value: entry.key,
+                child: Text(entry.value, overflow: TextOverflow.ellipsis),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  YearDepartmentFilter(
-                    selectedYear: filters?.selectedYear,
-                    availableYears: filters?.availableYears ?? const [],
-                    partialYear: filters?.partialYear,
-                    selectedDept: filters?.selectedDept,
-                    departments: filters?.departments ?? const [],
-                    onYearChanged: (year) {
-                      if (year != null) {
-                        unawaited(
-                          ref.read(dashboardProvider.notifier).setYear(year),
-                        );
-                      }
-                    },
-                    onDepartmentChanged: (department) {
-                      unawaited(
-                        ref
-                            .read(dashboardProvider.notifier)
-                            .setDepartment(department),
-                      );
-                    },
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  status,
-                ],
-              ),
-            ),
-          ),
+          ],
+          onChanged: onChanged,
         ),
       ),
     );
@@ -263,8 +420,10 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     required AsyncValue<DashboardState> dashboard,
     required AsyncValue<AccidentMapContent>? accidents,
     required VoidCallback? retry,
+    required int? total,
+    required bool countError,
   }) {
-    if (dashboard.hasError || accidents?.hasError == true) {
+    if (dashboard.hasError || accidents?.hasError == true || countError) {
       return Wrap(
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
@@ -279,7 +438,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
       );
     }
     final data = accidents?.asData?.value;
-    if (data == null) {
+    if (data == null || total == null) {
       return const LinearProgressIndicator(semanticsLabel: 'Učitavanje mape');
     }
 
@@ -289,9 +448,9 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     );
     final prefix = _viewport?.bounds == null ? 'Prikazano' : 'U ovoj oblasti';
     final displayed = _countFormat.format(represented);
-    final total = _countFormat.format(dashboard.requireValue.totalAccidents);
+    final totalLabel = _countFormat.format(total);
     return Text(
-      '$prefix $displayed od ukupno $total nezgoda',
+      '$prefix $displayed od ukupno $totalLabel nezgoda',
       style: Theme.of(context).textTheme.labelMedium,
     );
   }
@@ -430,21 +589,21 @@ class _MapScreenState extends ConsumerState<MapScreen> {
       children: [
         GlassyFab(
           heroTag: 'zoom_in',
-          semanticLabel: 'Zoom in',
+          semanticLabel: 'Uvećaj mapu',
           icon: Icons.add,
           onPressed: () => _moveZoom(1),
         ),
         const SizedBox(height: AppSpacing.sm),
         GlassyFab(
           heroTag: 'zoom_out',
-          semanticLabel: 'Zoom out',
+          semanticLabel: 'Umanji mapu',
           icon: Icons.remove,
           onPressed: () => _moveZoom(-1),
         ),
         const SizedBox(height: AppSpacing.sm),
         GlassyFab(
           heroTag: 'recenter',
-          semanticLabel: 'Center map on Serbia',
+          semanticLabel: 'Centriraj mapu na Srbiju',
           icon: Icons.my_location,
           onPressed: () => _mapController.fitCamera(_serbiaFit),
         ),
@@ -493,26 +652,6 @@ class _MapScreenState extends ConsumerState<MapScreen> {
       context: context,
       backgroundColor: Colors.transparent,
       builder: (ctx) => AccidentDetailSheet(accident: accident),
-    );
-  }
-
-  void _showFilterDialog() {
-    showDialog<void>(
-      context: context,
-      builder: (ctx) {
-        return AlertDialog(
-          title: const Text('Filteri'),
-          content: const Text(
-            'Filtere možete primeniti na početnom ekranu pomoću padajućih menija za godinu i policijsku upravu.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('U redu'),
-            ),
-          ],
-        );
-      },
     );
   }
 }

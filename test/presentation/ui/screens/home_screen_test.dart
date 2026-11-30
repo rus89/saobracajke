@@ -648,9 +648,28 @@ Future<void> _waitForSettle(WidgetTester tester) async {
 /// Uses Completers so no timers are left pending after test teardown.
 class _SlowRepo implements TrafficRepository {
   @override
+  Future<List<String>> getAccidentStations(
+    int year, {
+    String? department,
+  }) async => [];
+
+  @override
+  Future<int> getAccidentResultCount(AccidentFilters filters) async => 0;
+
+  @override
+  Future<List<AccidentModel>> getAccidentResults(
+    AccidentFilters filters, {
+    required int offset,
+    required int limit,
+  }) async => [];
+
+  @override
   Future<List<AccidentMapCluster>> getAccidentMapClusters(
     int year, {
     String? department,
+    String? station,
+    int? month,
+    String? severity,
     required double cellSize,
     AccidentMapBounds? bounds,
   }) => throw UnimplementedError();
@@ -659,6 +678,9 @@ class _SlowRepo implements TrafficRepository {
   Future<List<AccidentModel>> getAccidentMapPins(
     int year, {
     String? department,
+    String? station,
+    int? month,
+    String? severity,
     required AccidentMapBounds bounds,
   }) => throw UnimplementedError();
 
@@ -736,9 +758,28 @@ class _SlowRepo implements TrafficRepository {
 /// Repo that always throws — puts the notifier in error state.
 class _FailingRepo implements TrafficRepository {
   @override
+  Future<List<String>> getAccidentStations(
+    int year, {
+    String? department,
+  }) async => [];
+
+  @override
+  Future<int> getAccidentResultCount(AccidentFilters filters) async => 0;
+
+  @override
+  Future<List<AccidentModel>> getAccidentResults(
+    AccidentFilters filters, {
+    required int offset,
+    required int limit,
+  }) async => [];
+
+  @override
   Future<List<AccidentMapCluster>> getAccidentMapClusters(
     int year, {
     String? department,
+    String? station,
+    int? month,
+    String? severity,
     required double cellSize,
     AccidentMapBounds? bounds,
   }) => throw UnimplementedError();
@@ -747,6 +788,9 @@ class _FailingRepo implements TrafficRepository {
   Future<List<AccidentModel>> getAccidentMapPins(
     int year, {
     String? department,
+    String? station,
+    int? month,
+    String? severity,
     required AccidentMapBounds bounds,
   }) => throw UnimplementedError();
 
@@ -826,9 +870,28 @@ class _FailingRepo implements TrafficRepository {
 /// Repo returning realistic sample data for all dashboard queries.
 class _FakeRepo implements TrafficRepository {
   @override
+  Future<List<String>> getAccidentStations(
+    int year, {
+    String? department,
+  }) async => [];
+
+  @override
+  Future<int> getAccidentResultCount(AccidentFilters filters) async => 0;
+
+  @override
+  Future<List<AccidentModel>> getAccidentResults(
+    AccidentFilters filters, {
+    required int offset,
+    required int limit,
+  }) async => [];
+
+  @override
   Future<List<AccidentMapCluster>> getAccidentMapClusters(
     int year, {
     String? department,
+    String? station,
+    int? month,
+    String? severity,
     required double cellSize,
     AccidentMapBounds? bounds,
   }) => throw UnimplementedError();
@@ -837,6 +900,9 @@ class _FakeRepo implements TrafficRepository {
   Future<List<AccidentModel>> getAccidentMapPins(
     int year, {
     String? department,
+    String? station,
+    int? month,
+    String? severity,
     required AccidentMapBounds bounds,
   }) => throw UnimplementedError();
 

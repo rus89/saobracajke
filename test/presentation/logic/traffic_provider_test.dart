@@ -446,6 +446,9 @@ void main() {
         accidentMapProvider((
           year: 2023,
           department: null,
+          station: null,
+          month: null,
+          severity: null,
           viewport: (cellSize: 0.5, bounds: null),
         )).future,
       );
@@ -458,6 +461,9 @@ void main() {
         accidentMapProvider((
           year: 2023,
           department: 'Dept1',
+          station: null,
+          month: null,
+          severity: null,
           viewport: (
             cellSize: null,
             bounds: (north: 45, south: 43, east: 21, west: 19),
@@ -554,9 +560,28 @@ class SlowFakeTrafficRepository extends FakeTrafficRepository {
 
 class FakeTrafficRepository implements TrafficRepository {
   @override
+  Future<List<String>> getAccidentStations(
+    int year, {
+    String? department,
+  }) async => [];
+
+  @override
+  Future<int> getAccidentResultCount(AccidentFilters filters) async => 0;
+
+  @override
+  Future<List<AccidentModel>> getAccidentResults(
+    AccidentFilters filters, {
+    required int offset,
+    required int limit,
+  }) async => [];
+
+  @override
   Future<List<AccidentMapCluster>> getAccidentMapClusters(
     int year, {
     String? department,
+    String? station,
+    int? month,
+    String? severity,
     required double cellSize,
     AccidentMapBounds? bounds,
   }) async => const [AccidentMapCluster(lat: 44, lng: 20, count: 3)];
@@ -565,6 +590,9 @@ class FakeTrafficRepository implements TrafficRepository {
   Future<List<AccidentModel>> getAccidentMapPins(
     int year, {
     String? department,
+    String? station,
+    int? month,
+    String? severity,
     required AccidentMapBounds bounds,
   }) => getAccidents();
 

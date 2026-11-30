@@ -167,3 +167,14 @@ AAB built by Milan at 12:32 and submitted for review the same day.
 - The monthly charts use dataset date bounds for availability. A covered month
   with no matching crashes plots zero. Months outside coverage have no points
   and are named beneath both charts.
+
+### 2026-11-30 — Local crash results
+
+- The map and offline list share station, month, severity, year, and department
+  filters. Results include crashes without coordinates and use stable SQLite
+  paging. Geographic bounds apply to the map.
+- Resolve severity filters from normalized names to type IDs. Source spelling
+  and casing vary. Half-open date ranges keep the date index usable.
+- The public Play listing describes version 1.3.0. Its corrected Serbian
+  description is saved in Play Console. Milan directed that it stay pending
+  alongside the existing privacy policy URL change.

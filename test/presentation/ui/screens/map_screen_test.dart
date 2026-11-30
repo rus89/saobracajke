@@ -24,6 +24,73 @@ void main() {
     _prefs = await SharedPreferences.getInstance();
   });
 
+  testWidgets(
+    'offers inline filters and an offline list without losing the map camera',
+    (tester) async {
+      final repo = _FakeMapRepository(clusters: []);
+      await _pumpMap(tester, repo);
+      expect(find.text('Stanica'), findsOneWidget);
+      expect(find.text('Mesec'), findsOneWidget);
+      expect(find.text('Težina'), findsOneWidget);
+      final controller = MapScreen.testMapController!;
+      controller.move(const LatLng(44, 21), 11);
+      await _waitForAccidentsToSettle(tester);
+      await tester.tap(find.byTooltip('Prikaži listu nezgoda'));
+      await _waitForAccidentsToSettle(tester);
+      expect(find.byType(TileLayer), findsNothing);
+      await tester.tap(find.byTooltip('Prikaži mapu'));
+      await _waitForAccidentsToSettle(tester);
+      expect(controller.camera.center, const LatLng(44, 21));
+      expect(controller.camera.zoom, 11);
+    },
+  );
+
+  testWidgets(
+    'combined filters reach map and offline results independently of viewport',
+    (tester) async {
+      final repo = _FakeMapRepository(
+        clusters: [AccidentMapCluster(lat: 44, lng: 21, count: 1)],
+      );
+      await _pumpMap(tester, repo);
+      await tester.tap(find.text('Sve stanice'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Station1').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Svi meseci'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Jun').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Sve težine'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Sa povređenim').last);
+      await _waitForAccidentsToSettle(tester);
+      final query = repo.clusterRequests.last;
+      expect(query.station, 'Station1');
+      expect(query.month, 6);
+      expect(query.severity, 'Sa povredjenim');
+      expect(find.text('Prikazano 1 od ukupno 2 nezgoda'), findsOneWidget);
+      MapScreen.testMapController!.move(const LatLng(45, 22), 11);
+      await _waitForAccidentsToSettle(tester);
+      await tester.tap(find.byTooltip('Prikaži listu nezgoda'));
+      await _waitForAccidentsToSettle(tester);
+      expect(repo.resultRequests.last, (
+        year: 2023,
+        department: null,
+        station: 'Station1',
+        month: 6,
+        severity: 'Sa povredjenim',
+      ));
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(MapScreen)),
+      );
+      await container.read(dashboardProvider.notifier).setDepartment('Dept2');
+      await _waitForAccidentsToSettle(tester);
+      expect(repo.resultRequests.last.station, isNull);
+      expect(repo.resultRequests.last.department, 'Dept2');
+      expect(repo.resultRequests.last.month, 6);
+    },
+  );
+
   testWidgets('uses keyless OpenStreetMap tiles and visible attribution', (
     tester,
   ) async {
@@ -372,17 +439,37 @@ class _FakeMapRepository implements TrafficRepository {
   final Future<List<AccidentMapCluster>> Function(AccidentMapBounds?)?
   loadClusters;
   final clusterRequests =
-      <({int year, String? department, AccidentMapBounds? bounds})>[];
+      <
+        ({
+          int year,
+          String? department,
+          String? station,
+          int? month,
+          String? severity,
+          AccidentMapBounds? bounds,
+        })
+      >[];
+  final resultRequests = <AccidentFilters>[];
   final pinRequests = <AccidentMapBounds>[];
 
   @override
   Future<List<AccidentMapCluster>> getAccidentMapClusters(
     int year, {
     String? department,
+    String? station,
+    int? month,
+    String? severity,
     required double cellSize,
     AccidentMapBounds? bounds,
   }) {
-    clusterRequests.add((year: year, department: department, bounds: bounds));
+    clusterRequests.add((
+      year: year,
+      department: department,
+      station: station,
+      month: month,
+      severity: severity,
+      bounds: bounds,
+    ));
     return loadClusters?.call(bounds) ??
         (clusters != null
             ? Future.value(clusters)
@@ -393,6 +480,9 @@ class _FakeMapRepository implements TrafficRepository {
   Future<List<AccidentModel>> getAccidentMapPins(
     int year, {
     String? department,
+    String? station,
+    int? month,
+    String? severity,
     required AccidentMapBounds bounds,
   }) async {
     pinRequests.add(bounds);
@@ -401,6 +491,30 @@ class _FakeMapRepository implements TrafficRepository {
 
   final List<AccidentModel>? accidents;
   final int total;
+
+  @override
+  Future<List<String>> getAccidentStations(
+    int year, {
+    String? department,
+  }) async => department == 'Dept2' ? ['Station2'] : ['Station1'];
+
+  @override
+  Future<int> getAccidentResultCount(AccidentFilters filters) async =>
+      filters.station != null ||
+          filters.month != null ||
+          filters.severity != null
+      ? 2
+      : total;
+
+  @override
+  Future<List<AccidentModel>> getAccidentResults(
+    AccidentFilters filters, {
+    required int offset,
+    required int limit,
+  }) async {
+    resultRequests.add(filters);
+    return offset == 0 ? accidents ?? [] : [];
+  }
 
   @override
   Future<DatasetInfo?> getDatasetInfo() async => null;

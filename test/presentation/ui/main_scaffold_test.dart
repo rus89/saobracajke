@@ -59,9 +59,28 @@ void main() {
 /// Repo that never completes — keeps the notifier in loading state.
 class _SlowRepo implements TrafficRepository {
   @override
+  Future<List<String>> getAccidentStations(
+    int year, {
+    String? department,
+  }) async => [];
+
+  @override
+  Future<int> getAccidentResultCount(AccidentFilters filters) async => 0;
+
+  @override
+  Future<List<AccidentModel>> getAccidentResults(
+    AccidentFilters filters, {
+    required int offset,
+    required int limit,
+  }) async => [];
+
+  @override
   Future<List<AccidentMapCluster>> getAccidentMapClusters(
     int year, {
     String? department,
+    String? station,
+    int? month,
+    String? severity,
     required double cellSize,
     AccidentMapBounds? bounds,
   }) => throw UnimplementedError();
@@ -70,6 +89,9 @@ class _SlowRepo implements TrafficRepository {
   Future<List<AccidentModel>> getAccidentMapPins(
     int year, {
     String? department,
+    String? station,
+    int? month,
+    String? severity,
     required AccidentMapBounds bounds,
   }) => throw UnimplementedError();
 

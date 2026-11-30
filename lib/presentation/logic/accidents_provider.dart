@@ -5,11 +5,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/di/repository_providers.dart';
 import '../../domain/models/accident_map_cluster.dart';
 import '../../domain/models/accident_model.dart';
+import '../../domain/repositories/traffic_repository.dart';
 
 typedef AccidentMapViewport = ({AccidentMapBounds? bounds, double? cellSize});
 typedef AccidentMapQuery = ({
   int year,
   String? department,
+  String? station,
+  int? month,
+  String? severity,
   AccidentMapViewport viewport,
 });
 typedef AccidentMapContent = ({
@@ -20,11 +24,21 @@ typedef AccidentMapContent = ({
 final accidentMapProvider = FutureProvider.autoDispose
     .family<AccidentMapContent, AccidentMapQuery>((ref, query) async {
       final repo = ref.watch(repositoryProvider);
-      final (:year, :department, viewport: (:bounds, :cellSize)) = query;
+      final (
+        :year,
+        :department,
+        :station,
+        :month,
+        :severity,
+        viewport: (:bounds, :cellSize),
+      ) = query;
       if (cellSize != null) {
         final clusters = await repo.getAccidentMapClusters(
           year,
           department: department,
+          station: station,
+          month: month,
+          severity: severity,
           cellSize: cellSize,
           bounds: bounds,
         );
@@ -34,7 +48,22 @@ final accidentMapProvider = FutureProvider.autoDispose
       final pins = await repo.getAccidentMapPins(
         year,
         department: department,
+        station: station,
+        month: month,
+        severity: severity,
         bounds: bounds!,
       );
       return (clusters: const <AccidentMapCluster>[], pins: pins);
+    });
+
+final accidentStationsProvider = FutureProvider.autoDispose
+    .family<List<String>, ({int year, String? department})>((ref, scope) {
+      return ref
+          .watch(repositoryProvider)
+          .getAccidentStations(scope.year, department: scope.department);
+    });
+
+final accidentResultCountProvider = FutureProvider.autoDispose
+    .family<int, AccidentFilters>((ref, filters) {
+      return ref.watch(repositoryProvider).getAccidentResultCount(filters);
     });

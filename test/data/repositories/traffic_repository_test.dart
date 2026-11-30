@@ -3,6 +3,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:saobracajke/data/repositories/traffic_repository.dart'
     as data_repo;
+import 'package:saobracajke/domain/accident_types.dart';
+import 'package:saobracajke/domain/repositories/traffic_repository.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
@@ -105,6 +107,8 @@ void main() {
     double? lat = 44.82,
     double? lng = 20.46,
     int departmentId = 1,
+    int stationId = 1,
+    int typeId = 1,
   }) async {
     await db.insert('accidents', {
       'accident_id': id,
@@ -113,8 +117,8 @@ void main() {
       'longitude': lng,
       'participants': '2',
       'department_id': departmentId,
-      'station_id': 1,
-      'type_id': 1,
+      'station_id': stationId,
+      'type_id': typeId,
     });
   }
 
@@ -264,6 +268,180 @@ void main() {
         expect(pins, hasLength(1001));
       },
     );
+
+    group('filtered results', () {
+      const filters = (
+        year: 2023,
+        department: 'Belgrade',
+        station: 'Center',
+        month: 5,
+        severity: AccidentTypes.injuries,
+      );
+
+      test(
+        'share every filter with map queries and normalize type variants',
+        () async {
+          await db.insert('types', {'id': 3, 'name': 'SA POVREĐENIM'});
+          await insertAccident(
+            'variant',
+            '2023-05-31T23:59:59.999999',
+            typeId: 3,
+          );
+          await insertAccident(
+            'missing-coordinates',
+            '2023-05-01 00:00:00',
+            lat: null,
+          );
+          await insertAccident('previous-month', '2023-04-30 23:59:59');
+          await insertAccident('next-month', '2023-06-01 00:00:00');
+          await insertAccident('other-year', '2022-05-10 12:00:00');
+          await insertAccident(
+            'other-department',
+            '2023-05-10 12:00:00',
+            departmentId: 2,
+          );
+          await insertAccident(
+            'other-station',
+            '2023-05-10 12:00:00',
+            stationId: 2,
+          );
+          await insertAccident(
+            'other-severity',
+            '2023-05-10 12:00:00',
+            typeId: 2,
+          );
+          final repo = createRepo();
+          expect(await repo.getAccidentResultCount(filters), 3);
+          final results = await repo.getAccidentResults(
+            filters,
+            offset: 0,
+            limit: 20,
+          );
+          expect(results.map((row) => row.id), [
+            'variant',
+            'acc-1',
+            'missing-coordinates',
+          ]);
+          expect(
+            results.every((row) => row.type == AccidentTypes.injuries),
+            isTrue,
+          );
+          final clusters = await repo.getAccidentMapClusters(
+            2023,
+            department: filters.department,
+            station: filters.station,
+            month: filters.month,
+            severity: filters.severity,
+            cellSize: 1,
+          );
+          final pins = await repo.getAccidentMapPins(
+            2023,
+            department: filters.department,
+            station: filters.station,
+            month: filters.month,
+            severity: filters.severity,
+            bounds: (south: 44.0, west: 20.0, north: 45.0, east: 21.0),
+          );
+          expect(clusters.single.count, 2);
+          expect(pins.map((row) => row.id), ['variant', 'acc-1']);
+        },
+      );
+
+      test(
+        'page all rows in stable order without deduplicating external ids',
+        () async {
+          await db.delete('accidents');
+          for (var index = 0; index < 1003; index++) {
+            await db.insert('accidents', {
+              'accident_id': 'shared',
+              'date_and_time': '2023-05-10 12:00:00',
+              'participants': '$index',
+              'department_id': 1,
+              'station_id': 1,
+              'type_id': 1,
+            });
+          }
+          final repo = createRepo();
+          expect(await repo.getAccidentResultCount(filters), 1003);
+          final first = await repo.getAccidentResults(
+            filters,
+            offset: 0,
+            limit: 1000,
+          );
+          final last = await repo.getAccidentResults(
+            filters,
+            offset: 1000,
+            limit: 1000,
+          );
+          expect(first, hasLength(1000));
+          expect(last.map((row) => row.participants), ['1000', '1001', '1002']);
+          expect(
+            await repo.getAccidentResults(filters, offset: 1003, limit: 50),
+            isEmpty,
+          );
+        },
+      );
+
+      test(
+        'scope station options by year and department and sort names',
+        () async {
+          await insertAccident('station', '2023-05-10 12:00:00', stationId: 2);
+          await db.insert('stations', {'id': 3, 'name': 'Previous'});
+          await insertAccident('previous', '2022-05-10 12:00:00', stationId: 3);
+          final repo = createRepo();
+          expect(await repo.getAccidentStations(2023), ['Center', 'Suburb']);
+          expect(await repo.getAccidentStations(2023, department: 'Novi Sad'), [
+            'Suburb',
+          ]);
+          expect(await repo.getAccidentStations(2020), isEmpty);
+        },
+      );
+
+      test('handle December boundaries and empty severity matches', () async {
+        await insertAccident('december', '2023-12-31T23:59:59.999999');
+        await insertAccident('next-year', '2024-01-01 00:00:00');
+        final AccidentFilters december = (
+          year: 2023,
+          department: null,
+          station: null,
+          month: 12,
+          severity: null,
+        );
+        expect(await createRepo().getAccidentResultCount(december), 1);
+        expect(
+          await createRepo().getAccidentResultCount((
+            year: 2023,
+            department: null,
+            station: null,
+            month: null,
+            severity: AccidentTypes.fatalities,
+          )),
+          0,
+        );
+      });
+
+      test('reject invalid month and pagination arguments', () async {
+        final repo = createRepo();
+        await expectLater(
+          repo.getAccidentResultCount((
+            year: 2023,
+            department: null,
+            station: null,
+            month: 13,
+            severity: null,
+          )),
+          throwsArgumentError,
+        );
+        await expectLater(
+          repo.getAccidentResults(filters, offset: -1, limit: 20),
+          throwsArgumentError,
+        );
+        await expectLater(
+          repo.getAccidentResults(filters, offset: 0, limit: 0),
+          throwsArgumentError,
+        );
+      });
+    });
 
     group('map queries', () {
       const bounds = (south: 44.0, west: 20.0, north: 45.0, east: 21.0);

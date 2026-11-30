@@ -29,7 +29,8 @@ class YearDepartmentFilter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: 'Filter by year and police department',
+      localeForSubtree: const Locale('sr', 'RS'),
+      label: 'Filteri po godini i policijskoj upravi',
       child: IntrinsicHeight(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,

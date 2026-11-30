@@ -270,6 +270,68 @@ void main() {
       },
     );
   });
+
+  testWidgets('opens filtered bundled crash details from the results list', (
+    tester,
+  ) async {
+    final prefs = await SharedPreferences.getInstance();
+    const yearKey = 'dashboard_selected_year';
+    const departmentKey = 'dashboard_selected_department';
+    final savedYear = prefs.getInt(yearKey);
+    final savedDepartment = prefs.getString(departmentKey);
+    addTearDown(() async {
+      if (savedYear == null) {
+        await prefs.remove(yearKey);
+      } else {
+        await prefs.setInt(yearKey, savedYear);
+      }
+      if (savedDepartment == null) {
+        await prefs.remove(departmentKey);
+      } else {
+        await prefs.setString(departmentKey, savedDepartment);
+      }
+    });
+    await prefs.setInt(yearKey, 2025);
+    await prefs.setString(departmentKey, 'BEOGRAD');
+    final semantics = tester.ensureSemantics();
+    addTearDown(semantics.dispose);
+
+    app.main();
+    await _waitFor(tester, find.byType(BottomNavigationBar));
+    await tester.tap(find.text('Mapa'));
+    await _waitFor(tester, find.text('BEOGRAD'));
+    await tester.tap(find.byTooltip('Prikaži listu nezgoda'));
+    await _waitFor(tester, find.textContaining('Ukupno nezgoda:'));
+    expect(find.byType(TileLayer), findsNothing);
+
+    for (final (label, option) in [
+      ('Sve stanice', 'BARAJEVO'),
+      ('Svi meseci', 'Januar'),
+      ('Sve težine', 'Materijalna šteta'),
+    ]) {
+      await tester.tap(find.text(label).hitTestable().first);
+      final choice = find.descendant(
+        of: find.byType(Scrollable).last,
+        matching: find.text(option).hitTestable(),
+      );
+      await _waitFor(tester, choice);
+      await tester.tap(choice.last);
+      await tester.pump(const Duration(milliseconds: 350));
+    }
+    await _waitFor(tester, find.text('Ukupno nezgoda: 10'));
+
+    final row = find.bySemanticsLabel(
+      RegExp(r'^Materijalna šteta, \d+\.1\.2025, .*BEOGRAD, BARAJEVO$'),
+    );
+    await _waitFor(tester, row.hitTestable().first);
+    await tester.tap(row.hitTestable().first);
+    await _waitFor(tester, find.byType(AccidentDetailSheet));
+    final crash = tester
+        .widget<AccidentDetailSheet>(find.byType(AccidentDetailSheet))
+        .accident;
+    expect(crash.station, 'BARAJEVO');
+    expect(crash.date.month, DateTime.january);
+  });
 }
 
 Future<void> _waitFor(WidgetTester tester, Finder finder) async {

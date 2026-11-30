@@ -15,99 +15,96 @@ class AccidentDetailSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final color = AccidentTypes.markerColor(accident.type);
+    final type = AccidentTypes.displayLabel(
+      AccidentTypes.normalize(accident.type),
+    );
     return Semantics(
-      label: 'Accident details: ${accident.type}, ${accident.department}',
-      child: Container(
-        decoration: BoxDecoration(
-          color: AppTheme.surfaceElevated,
-          border: const Border(
-            top: BorderSide(color: AppTheme.outline),
-          ),
-          borderRadius: const BorderRadius.vertical(
-            top: Radius.circular(AppSpacing.radiusMd),
-          ),
-        ),
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.lg,
-          AppSpacing.md,
-          AppSpacing.lg,
-          AppSpacing.xl,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 32,
-                height: 3,
-                margin: const EdgeInsets.only(bottom: AppSpacing.lg),
-                decoration: BoxDecoration(
-                  color: AppTheme.outline,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
+      localeForSubtree: const Locale('sr', 'RS'),
+      label: 'Detalji nezgode: $type, ${accident.department}',
+      child: SingleChildScrollView(
+        child: Container(
+          decoration: BoxDecoration(
+            color: AppTheme.surfaceElevated,
+            border: const Border(top: BorderSide(color: AppTheme.outline)),
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(AppSpacing.radiusMd),
             ),
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(AppSpacing.sm),
+          ),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            AppSpacing.md,
+            AppSpacing.lg,
+            AppSpacing.xl,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 32,
+                  height: 3,
+                  margin: const EdgeInsets.only(bottom: AppSpacing.lg),
                   decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-                  ),
-                  child: Icon(Icons.directions_car, size: 20, color: color),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(accident.type, style: theme.textTheme.titleMedium),
-                      Text(
-                        accident.department,
-                        style: theme.textTheme.bodySmall,
-                      ),
-                    ],
+                    color: AppTheme.outline,
+                    borderRadius: BorderRadius.circular(2),
                   ),
                 ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            GridView.count(
-              crossAxisCount: 2,
-              mainAxisSpacing: AppSpacing.md,
-              crossAxisSpacing: AppSpacing.md,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              childAspectRatio: 3.5,
-              children: [
-                _MetaField(
-                  label: 'DATUM',
-                  value:
-                      '${accident.date.day}.${accident.date.month}.${accident.date.year}',
-                ),
-                _MetaField(
-                  label: 'VREME',
-                  value:
-                      '${accident.date.hour}:${accident.date.minute.toString().padLeft(2, '0')}',
-                ),
-                _MetaField(label: 'STANICA', value: accident.station),
-                _MetaField(label: 'UČESNICI', value: accident.participants),
-              ],
-            ),
-            if (accident.officialDesc != null) ...[
-              const SizedBox(height: AppSpacing.md),
-              const Divider(),
-              const SizedBox(height: AppSpacing.sm),
-              Text('OPIS', style: theme.textTheme.labelSmall),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                accident.officialDesc!,
-                style: theme.textTheme.bodyMedium,
               ),
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(AppSpacing.sm),
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                    ),
+                    child: Icon(Icons.directions_car, size: 20, color: color),
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(type, style: theme.textTheme.titleMedium),
+                        Text(
+                          accident.department,
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              Wrap(
+                runSpacing: AppSpacing.md,
+                spacing: AppSpacing.lg,
+                children: [
+                  _MetaField(
+                    label: 'DATUM',
+                    value:
+                        '${accident.date.day}.${accident.date.month}.${accident.date.year}',
+                  ),
+                  _MetaField(
+                    label: 'VREME',
+                    value:
+                        '${accident.date.hour}:${accident.date.minute.toString().padLeft(2, '0')}',
+                  ),
+                  _MetaField(label: 'STANICA', value: accident.station),
+                  _MetaField(label: 'UČESNICI', value: accident.participants),
+                ],
+              ),
+              if (accident.officialDesc != null) ...[
+                const SizedBox(height: AppSpacing.md),
+                const Divider(),
+                const SizedBox(height: AppSpacing.sm),
+                Text('OPIS', style: theme.textTheme.labelSmall),
+                const SizedBox(height: AppSpacing.xs),
+                Text(accident.officialDesc!, style: theme.textTheme.bodyMedium),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -135,8 +132,6 @@ class _MetaField extends StatelessWidget {
             color: AppTheme.textPrimary,
             fontWeight: FontWeight.w600,
           ),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
         ),
       ],
     );

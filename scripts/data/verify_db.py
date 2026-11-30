@@ -43,6 +43,8 @@ from urllib.parse import quote
 
 from openpyxl import load_workbook
 
+from fetch import verify_file
+
 SCRIPT_DIR = Path(__file__).resolve().parent
 REPO_ROOT = SCRIPT_DIR.parent.parent
 DEFAULT_MANIFEST = SCRIPT_DIR / "sources.json"
@@ -632,6 +634,17 @@ def check_spot_rows(
     seed: int,
 ) -> Check:
     files = sorted(manifest["files"], key=lambda entry: (int(entry["year"]), str(entry["order"])))
+    source_errors: list[str] = []
+    for entry in files:
+        try:
+            verify_file(sources_dir / entry["file"], entry)
+        except (OSError, ValueError) as exc:
+            source_errors.append(str(exc))
+    if source_errors:
+        return Check(
+            "8", "random xlsx spot-checks", "sources match pinned sha1 and byte size",
+            "source fingerprint mismatch", False, source_errors,
+        )
     rng = random.Random(seed)
     per_file = [sample_size // len(files)] * len(files)
     for index in rng.sample(range(len(files)), sample_size - sum(per_file)):

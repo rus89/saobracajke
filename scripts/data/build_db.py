@@ -42,6 +42,8 @@ from pathlib import Path
 
 from openpyxl import load_workbook
 
+from fetch import verify_file
+
 SCRIPT_DIR = Path(__file__).resolve().parent
 REPO_ROOT = SCRIPT_DIR.parent.parent
 DEFAULT_MANIFEST = SCRIPT_DIR / "sources.json"
@@ -117,7 +119,7 @@ def load_manifest(path: Path) -> dict:
     if years != sorted(years):
         raise BuildError(f"manifest file order is not chronological: {years}")
     for entry in ordered:
-        for key in ("file", "sha1", "rows", "coverage"):
+        for key in ("file", "sha1", "bytes", "rows", "coverage"):
             if key not in entry:
                 raise BuildError(f"manifest entry '{entry.get('file', '?')}' is missing '{key}'")
         coverage = entry["coverage"]
@@ -244,6 +246,10 @@ def read_file(entry: dict, sources_dir: Path, connection: sqlite3.Connection,
     path = sources_dir / entry["file"]
     if not path.exists():
         raise BuildError(f"missing source file: {path} (run scripts/data/fetch.py first)")
+    try:
+        verify_file(path, entry)
+    except ValueError as exc:
+        raise BuildError(str(exc)) from exc
 
     year = int(entry["year"])
     expected_rows = int(entry["rows"])
@@ -461,8 +467,6 @@ def build(manifest: dict, sources_dir: Path, out: Path, built_at: str) -> dict[s
     finally:
         connection.close()
 
-    if out.exists():
-        out.unlink()
     os.replace(temp_path, out)
 
     report = {

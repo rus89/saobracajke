@@ -43,6 +43,22 @@ def sha1_of(path: Path) -> str:
     return digest.hexdigest()
 
 
+def verify_file(path: Path, entry: dict) -> None:
+    """Reject a local source unless its bytes match the pinned manifest."""
+    actual_size = path.stat().st_size
+    expected_size = int(entry["bytes"])
+    if actual_size != expected_size:
+        raise ValueError(
+            f"{path.name}: size mismatch: got {actual_size} bytes, expected {expected_size}"
+        )
+    actual_sha1 = sha1_of(path)
+    expected_sha1 = entry["sha1"].lower()
+    if actual_sha1 != expected_sha1:
+        raise ValueError(
+            f"{path.name}: sha1 mismatch: got {actual_sha1}, expected {expected_sha1}"
+        )
+
+
 def load_manifest(path: Path) -> dict:
     try:
         manifest = json.loads(path.read_text(encoding="utf-8"))
@@ -106,18 +122,9 @@ def fetch_file(entry: dict, dest: Path, timeout: float, retries: int) -> str:
             log(f"{entry['file']}: downloading {entry['url']} (attempt {attempt}/{retries})")
             started = time.monotonic()
             download_once(entry["url"], target, timeout)
-            actual_size = target.stat().st_size
-            actual_sha1 = sha1_of(target)
-            if actual_size != expected_size:
-                raise ValueError(
-                    f"size mismatch: got {actual_size} bytes, expected {expected_size}"
-                )
-            if actual_sha1 != expected_sha1:
-                raise ValueError(
-                    f"sha1 mismatch: got {actual_sha1}, expected {expected_sha1}"
-                )
+            verify_file(target, entry)
             log(
-                f"{entry['file']}: ok ({actual_size} bytes, sha1 {actual_sha1}, "
+                f"{entry['file']}: ok ({expected_size} bytes, sha1 {expected_sha1}, "
                 f"{time.monotonic() - started:.1f}s)"
             )
             return "downloaded"

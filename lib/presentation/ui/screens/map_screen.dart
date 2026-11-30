@@ -60,6 +60,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   String? _severity;
   ({int year, String? department})? _stationScope;
   bool _showResults = false;
+  AccidentFilters? _resultsFilters;
 
   @override
   void initState() {
@@ -140,6 +141,12 @@ class _MapScreenState extends ConsumerState<MapScreen> {
             month: _month,
             severity: _severity,
           );
+    if (dashboard.isLoading || _resultsFilters != selected) {
+      _resultsFilters = null;
+    }
+    if (_showResults && !dashboard.isLoading && selected != null) {
+      _resultsFilters = selected;
+    }
     final localFilters =
         _station != null || _month != null || _severity != null;
     final count = !_showResults && selected != null && localFilters
@@ -356,19 +363,19 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                     ),
                   ],
                 ),
-                if (_showResults)
-                  selected != null
-                      ? AccidentResultsList(filters: selected)
-                      : Padding(
-                          padding: const EdgeInsets.all(AppSpacing.md),
-                          child: _buildStatus(
-                            dashboard: dashboard,
-                            accidents: null,
-                            total: null,
-                            countError: false,
-                            retry: null,
-                          ),
-                        )
+                if (_resultsFilters != null)
+                  AccidentResultsList(filters: _resultsFilters!)
+                else if (_showResults)
+                  Padding(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    child: _buildStatus(
+                      dashboard: dashboard,
+                      accidents: null,
+                      total: null,
+                      countError: false,
+                      retry: null,
+                    ),
+                  )
                 else
                   const SizedBox.shrink(),
               ],

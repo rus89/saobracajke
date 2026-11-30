@@ -14,6 +14,7 @@ import 'package:saobracajke/domain/models/dataset_info.dart';
 import 'package:saobracajke/domain/repositories/traffic_repository.dart';
 import 'package:saobracajke/presentation/logic/dashboard_provider.dart';
 import 'package:saobracajke/presentation/ui/screens/map_screen.dart';
+import 'package:saobracajke/presentation/ui/widgets/map/accident_results_list.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 late SharedPreferences _prefs;
@@ -22,6 +23,99 @@ void main() {
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     _prefs = await SharedPreferences.getInstance();
+  });
+
+  testWidgets('retains loaded pages and scroll when returning from the map', (
+    tester,
+  ) async {
+    final repo = _PagedMapRepository();
+    await _pumpMap(tester, repo);
+    expect(repo.offsets, isEmpty);
+    await tester.tap(find.byTooltip('Prikaži listu nezgoda'));
+    await _waitForAccidentsToSettle(tester);
+    final scrollable = find.descendant(
+      of: find.byType(AccidentResultsList),
+      matching: find.byType(Scrollable),
+    );
+    await tester.scrollUntilVisible(
+      find.text('Učitaj još'),
+      500,
+      scrollable: scrollable,
+    );
+    await tester.tap(find.text('Učitaj još'));
+    await _waitForAccidentsToSettle(tester);
+    await tester.scrollUntilVisible(
+      find.text('Dept1 · Station 20'),
+      300,
+      scrollable: scrollable,
+    );
+    final position = tester.state<ScrollableState>(scrollable).position.pixels;
+    expect(position, greaterThan(0));
+    expect(repo.offsets, [0, 20]);
+    await tester.tap(find.byTooltip('Prikaži mapu'));
+    await _waitForAccidentsToSettle(tester);
+    await tester.tap(find.byTooltip('Prikaži listu nezgoda'));
+    await _waitForAccidentsToSettle(tester);
+    expect(repo.offsets, [0, 20]);
+    expect(tester.state<ScrollableState>(scrollable).position.pixels, position);
+    expect(find.text('Dept1 · Station 20'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('resets hidden results lazily when local filters change', (
+    tester,
+  ) async {
+    final repo = _PagedMapRepository();
+    await _pumpMap(tester, repo);
+    await tester.tap(find.byTooltip('Prikaži listu nezgoda'));
+    await _waitForAccidentsToSettle(tester);
+    final scrollable = find.descendant(
+      of: find.byType(AccidentResultsList),
+      matching: find.byType(Scrollable),
+    );
+    await tester.drag(scrollable, const Offset(0, -500));
+    await tester.pumpAndSettle();
+    expect(
+      tester.state<ScrollableState>(scrollable).position.pixels,
+      greaterThan(0),
+    );
+    await tester.tap(find.byTooltip('Prikaži mapu'));
+    await _waitForAccidentsToSettle(tester);
+    await tester.tap(find.text('Svi meseci'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Jun').last);
+    await _waitForAccidentsToSettle(tester);
+    expect(repo.offsets, [0]);
+    await tester.tap(find.byTooltip('Prikaži listu nezgoda'));
+    await _waitForAccidentsToSettle(tester);
+    expect(repo.offsets, [0, 0]);
+    expect(repo.resultRequests.last.month, 6);
+    expect(tester.state<ScrollableState>(scrollable).position.pixels, 0);
+  });
+
+  testWidgets('clears hidden results during asynchronous year changes', (
+    tester,
+  ) async {
+    final repo = _PagedMapRepository();
+    await _pumpMap(tester, repo);
+    await tester.tap(find.byTooltip('Prikaži listu nezgoda'));
+    await _waitForAccidentsToSettle(tester);
+    await tester.tap(find.byTooltip('Prikaži mapu'));
+    await _waitForAccidentsToSettle(tester);
+    repo.pendingDashboardTotal = Completer<int>();
+    await tester.tap(find.text('2023'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('2022').last);
+    await tester.pump();
+    expect(find.byType(AccidentResultsList, skipOffstage: false), findsNothing);
+    await tester.tap(find.byTooltip('Prikaži listu nezgoda'));
+    await tester.pump();
+    expect(repo.offsets, [0]);
+    repo.pendingDashboardTotal!.complete(21);
+    await _waitForAccidentsToSettle(tester);
+    expect(repo.offsets, [0, 0]);
+    expect(repo.resultRequests.last.year, 2022);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets(
@@ -587,5 +681,39 @@ class _FakeMapRepository implements TrafficRepository {
   }) async {
     return accidents ??
         (clusters != null ? [] : throw Exception('Load failed'));
+  }
+}
+
+class _PagedMapRepository extends _FakeMapRepository {
+  _PagedMapRepository() : super(clusters: [], total: 21);
+
+  final offsets = <int>[];
+  Completer<int>? pendingDashboardTotal;
+
+  @override
+  Future<int> getTotalAccidentsForYear(int year, {String? department}) =>
+      pendingDashboardTotal?.future ?? Future.value(total);
+
+  @override
+  Future<List<AccidentModel>> getAccidentResults(
+    AccidentFilters filters, {
+    required int offset,
+    required int limit,
+  }) async {
+    resultRequests.add(filters);
+    offsets.add(offset);
+    return List.generate((21 - offset).clamp(0, limit), (index) {
+      final number = offset + index;
+      return AccidentModel(
+        id: '$number',
+        department: 'Dept1',
+        station: 'Station $number',
+        type: 'Sa povredjenim',
+        date: DateTime(filters.year, 6, 1),
+        lat: 44,
+        lng: 21,
+        participants: 'Participants $number',
+      );
+    });
   }
 }

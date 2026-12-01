@@ -1,27 +1,37 @@
-#!/bin/sh
-# ABOUTME: Git pre-commit hook for the saobracajke project.
-# ABOUTME: Runs flutter analyze and flutter test before allowing a commit.
+#!/usr/bin/env bash
+# ABOUTME: Checks the formatting of staged Dart files without rewriting or staging changes.
+# ABOUTME: Runs the Flutter analyzer and the full test suite before every commit.
+set -euo pipefail
 
-# Unset git env vars so Flutter's own git-based version detection works
-# correctly — when these are set to the app repo, Flutter misdetects its
-# own SDK version as 0.0.0-unknown, causing pub dependency resolution to fail.
-# GIT_COMMON_DIR is also set in git worktree contexts and must be cleared.
-unset GIT_DIR
-unset GIT_WORK_TREE
-unset GIT_COMMON_DIR
+project=$(git rev-parse --show-toplevel)
+cd "$project"
+git_variables=$(git rev-parse --local-env-vars)
 
-echo "Running flutter analyze..."
-flutter analyze --no-fatal-infos
-if [ $? -ne 0 ]; then
-  echo "flutter analyze failed. Fix issues before committing."
-  exit 1
-fi
+# Flutter and Dart inspect the SDK's own Git checkout, including in linked app worktrees.
+clear_git_environment() {
+  local variable
+  for variable in $git_variables; do
+    unset "$variable"
+  done
+}
 
-echo "Running flutter test..."
-flutter test
-if [ $? -ne 0 ]; then
-  echo "flutter test failed. Fix failing tests before committing."
-  exit 1
-fi
+git diff --cached --name-only --diff-filter=ACMR -z -- '*.dart' |
+  while IFS= read -r -d '' file; do
+    # A tracked symlink can also end in .dart. Only format regular index entries.
+    entry=$(git --literal-pathspecs ls-files --stage -- "$file")
+    case "$entry" in
+      100644*|100755*) ;;
+      *) continue ;;
+    esac
+    if ! git cat-file blob ":0:$file" | (
+      clear_git_environment
+      dart format --stdin-name="$file" --output=none --set-exit-if-changed
+    ); then
+      printf 'Check formatting of the staged Dart file: %s\n' "$file" >&2
+      exit 1
+    fi
+  done
 
-echo "All checks passed."
+clear_git_environment
+flutter analyze --no-pub
+flutter test --no-pub

@@ -83,7 +83,8 @@ Submit listing changes in Play Console. The production Fastlane lane uploads
 the app bundle and skips listing metadata, images, and screenshots. Full
 description, screenshots, feature graphic, app icon, content rating, privacy
 policy URL, and target audience are maintained in Console. The app icon is
-included in the app as `@mipmap/launcher_icon`.
+included in the app as `@mipmap/launcher_icon`. Use the published
+[Serbia Open Data privacy policy](https://rus89.github.io/serbia-open-data-website/privacy.html).
 
 ## Data asset
 

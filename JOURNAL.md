@@ -365,3 +365,11 @@ AAB built by Milan at 12:32 and submitted for review the same day.
   preserve its YES value when reviewing generated output.
 - Existing Flutter checks and harness suffice for this asset-only change;
   no dependency, hook, or additional bundle is needed.
+
+## 2026-12-01 — ASO completion checks
+
+Serbian title and short-description expectations are versioned in `aso/sr.json`.
+The companion website repository provides shared draft and live-store checks.
+The app production lane skips listing metadata and screenshots, so bundle
+publication cannot establish that approved listing copy is publicly visible.
+Download outcomes need a dated Console baseline and a later seasonal comparison.

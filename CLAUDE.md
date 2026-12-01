@@ -55,3 +55,11 @@ Test layout: `test/` mirrors `lib/` (unit/widget tests); `integration_test/app_t
 - **`getAccidents()` cap**: The list query hard-limits to 1000 rows. This is intentional for map performance.
 - **`AccidentTypes.normalize()`**: Raw DB type names must be passed through this before display or counting — the DB contains inconsistent strings.
 - **Planning docs**: `IMPROVEMENTS.md` (repo root) tracks known improvement opportunities (year-over-year deltas, error UX, Riverpod migration). `docs/plans/` holds implementation plans. Check both before starting a larger feature.
+
+## ASO tasks
+
+Version the approved Serbian title and short description in `aso/sr.json`.
+Follow the shared `aso check` and `aso verify-live` completion gates in
+[the store listing workflow](docs/play_store.md#store-listing-play-console).
+Record a dated Play Console baseline before publishing and evaluate download
+outcomes after the agreed observation period.

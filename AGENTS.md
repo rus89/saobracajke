@@ -4,8 +4,8 @@
 
 - Lead with the result or next action. Limit lists to five items, number multi-step work, and report progress during longer tasks. Use concrete time estimates when needed. Distinguish what you verified from what remains uncertain.
 - Carry clear requests through their necessary follow-ups. Resolve routine, reversible choices yourself. Ask one focused question when the answer changes the outcome. Discuss major rewrites, breaking changes and new dependencies first. Confirm destructive actions.
-- Inspect the branch, worktree and staged changes before editing. Preserve existing work and keep task changes on a task branch. Follow local conventions, investigate the cause of bugs, and make the smallest effective change.
-- Run the applicable checks and report what passed. Commit the task changes, run Git hooks normally, merge through the repository’s usual process and verify the result on freshly fetched `origin/main`.
+- Run `scripts/git-check.sh start` before editing to inspect the branch, worktree and staged changes. Preserve existing work and keep task changes on a task branch. Follow local conventions, investigate the cause of bugs, and make the smallest effective change.
+- Run the applicable checks and report what passed. Commit the task changes, run Git hooks normally, merge through the repository’s usual process and run `scripts/git-check.sh finish <commit-id>` to verify the merged commit on freshly fetched `origin/main`.
 - Ask delegated agents to read this repository’s `AGENTS.md`. Reuse the existing harness. Superpowers and ECC are opt-in references. Ask Milan before adding hooks, MCP servers or installers.
 
 ## Git hooks
@@ -14,9 +14,10 @@ From the app root, run `flutter pub get` and enable the tracked hook once per cl
 
 Every commit checks staged Dart formatting without changing the index or working files, then runs `flutter analyze --no-pub` and `flutter test --no-pub` on the working tree. Run `flutter pub get` again after dependency changes. Claude’s project hooks use Node.js and jq. They check Git hook setup at startup, format edited Dart files, and run an individual matching unit or widget test when present. Submitting a prompt starts no Flutter commands. Keep machine-specific Claude hooks and permissions in `.claude/settings.local.json`. Run `./scripts/test-hooks.sh` when changing hook behavior.
 
-## Android emulator review
+## Agent skills
 
-After each app change, rebuild and relaunch the affected app on a visible Android emulator. Open the changed screen, verify it is in the foreground, and leave it running for Milan to inspect. When changing several apps, use a separate emulator for each when available.
+- After each app change, follow [Android emulator review](.agents/skills/android-emulator-review/SKILL.md) to rebuild, open the changed screen on a visible emulator, verify it is in the foreground and leave it running for Milan. Use a separate emulator per changed app when available.
+- When reviewing supplied findings, use [Review findings](.agents/skills/review-findings/SKILL.md) to check each claim against the code and report the evidence.
 
 ## Project
 

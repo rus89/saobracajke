@@ -30,6 +30,8 @@
 !/.claude/skills/review/
 /.claude/skills/review/**
 !/.claude/skills/review/SKILL.md
+!/.claude/skills/android-emulator-review
+!/.claude/skills/review-findings
 
 # Miscellaneous
 *.class

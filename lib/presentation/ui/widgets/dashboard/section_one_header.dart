@@ -112,7 +112,7 @@ class _HeroCard extends StatelessWidget {
           ),
           Padding(
             padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.xl,
+              horizontal: AppSpacing.lg,
               vertical: AppSpacing.lg,
             ),
             child: Column(
@@ -169,7 +169,7 @@ class _MiniGrid extends StatelessWidget {
     final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final minColumnWidth = 2 * AppSpacing.md + 136 * textScale;
+        final minColumnWidth = 2 * AppSpacing.lg + 136 * textScale;
         final showColumns =
             constraints.maxWidth >= 3 * minColumnWidth + 2 * AppSpacing.md;
         final compact =
@@ -272,15 +272,14 @@ class _MiniStat extends StatelessWidget {
         formatCount(count),
         style: theme.textTheme.headlineMedium?.copyWith(
           fontSize: compact ? 22 : 26,
+          fontWeight: FontWeight.w700,
+          fontFeatures: const [FontFeature.tabularFigures()],
         ),
       ),
     );
 
     return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: compact ? AppSpacing.sm : AppSpacing.md,
-      ),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
         color: AppTheme.surface,
         border: Border.all(color: AppTheme.outline),

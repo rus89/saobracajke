@@ -47,7 +47,7 @@ class SectionHeader extends StatelessWidget {
                   label,
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: AppTheme.textSecondary,
-                    letterSpacing: 1.8,
+                    letterSpacing: 0.5,
                   ),
                 ),
               ),

@@ -152,7 +152,6 @@ class _YearLabel extends StatelessWidget {
           maxLines: 1,
           style: theme.textTheme.labelSmall?.copyWith(
             color: AppTheme.textMuted,
-            fontSize: 9,
             height: 1.1,
           ),
         ),

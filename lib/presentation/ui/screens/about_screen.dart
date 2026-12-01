@@ -344,7 +344,23 @@ class _Hero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color.alphaBlend(
+              theme.colorScheme.primary.withValues(alpha: 0.12),
+              theme.colorScheme.surface,
+            ),
+            theme.colorScheme.surface,
+          ],
+        ),
+      ),
       child: Column(
         children: [
           Image.asset('assets/icon/icon.png', width: 80, height: 80),

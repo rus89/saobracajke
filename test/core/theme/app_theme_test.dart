@@ -54,9 +54,9 @@ void main() {
   });
 
   group('AppTheme typography', () {
-    test('uses DMSans font family on displayLarge', () {
+    test('uses Android Material typography on displayLarge', () {
       final style = AppTheme.dark.textTheme.displayLarge;
-      expect(style?.fontFamily, 'DMSans');
+      expect(style?.fontFamily, 'Roboto');
     });
 
     test('displayLarge is 48px weight 800', () {
@@ -65,11 +65,11 @@ void main() {
       expect(style?.fontWeight, FontWeight.w800);
     });
 
-    test('labelSmall is 10px weight 600 with 1.5px tracking', () {
+    test('supporting labels stay readable with Material tracking', () {
       final style = AppTheme.dark.textTheme.labelSmall;
-      expect(style?.fontSize, 10);
-      expect(style?.fontWeight, FontWeight.w600);
-      expect(style?.letterSpacing, 1.5);
+      expect(style?.fontSize, 12);
+      expect(style?.fontWeight, FontWeight.w500);
+      expect(style?.letterSpacing, 0.5);
     });
 
     test('bodyMedium uses textPrimary color', () {
@@ -88,8 +88,37 @@ void main() {
       expect(AppTheme.dark.brightness, Brightness.dark);
     });
 
-    test('app bar uses scaffoldBg background', () {
-      expect(AppTheme.dark.appBarTheme.backgroundColor, AppTheme.scaffoldBg);
+    test('app bar uses a readable start-aligned Material surface title', () {
+      final appBar = AppTheme.dark.appBarTheme;
+      expect(appBar.backgroundColor, AppTheme.surface);
+      expect(appBar.centerTitle, isFalse);
+      expect(appBar.titleTextStyle?.fontSize, 22);
+      expect(appBar.titleTextStyle?.fontWeight, FontWeight.w500);
+    });
+
+    test('primary controls use pill shape and accessible foreground', () {
+      final theme = AppTheme.dark;
+      final style = theme.filledButtonTheme.style!;
+      expect(style.shape!.resolve({}), isA<StadiumBorder>());
+      expect(style.minimumSize!.resolve({})!.height, 48);
+      final luminances = [
+        theme.colorScheme.primary.computeLuminance(),
+        theme.colorScheme.onPrimary.computeLuminance(),
+      ]..sort();
+      expect(
+        (luminances.last + 0.05) / (luminances.first + 0.05),
+        greaterThanOrEqualTo(4.5),
+      );
+    });
+
+    test('navigation labels share Material size and selection weights', () {
+      final label = AppTheme.dark.navigationBarTheme.labelTextStyle!;
+      expect(label.resolve({WidgetState.selected})?.fontSize, 12);
+      expect(
+        label.resolve({WidgetState.selected})?.fontWeight,
+        FontWeight.w600,
+      );
+      expect(label.resolve({})?.fontWeight, FontWeight.w500);
     });
 
     test('card theme uses surface color', () {

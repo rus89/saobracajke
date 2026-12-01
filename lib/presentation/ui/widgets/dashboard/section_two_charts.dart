@@ -79,6 +79,11 @@ class SectionTwoCharts extends StatelessWidget {
     final theme = Theme.of(context);
     final narrow = width < 400;
     final chartHeight = narrow ? 220.0 : 300.0;
+    final chartWidth = _monthlyChartWidth(
+      context,
+      width,
+      monthlyAccidents.values,
+    );
     final spots = <FlSpot>[];
     for (int i = 1; i <= 12; i++) {
       if (_isMonthAvailable(i)) {
@@ -98,66 +103,70 @@ class SectionTwoCharts extends StatelessWidget {
         children: [
           Text('Nesreće po mesecima', style: theme.textTheme.titleMedium),
           const SizedBox(height: AppSpacing.lg),
-          SizedBox(
-            height: chartHeight,
-            child: LineChart(
-              LineChartData(
-                minX: 1,
-                maxX: 12,
-                gridData: FlGridData(
-                  show: true,
-                  drawVerticalLine: false,
-                  getDrawingHorizontalLine: (_) => const FlLine(
-                    color: AppTheme.outlineVariant,
-                    strokeWidth: 1,
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: SizedBox(
+              width: chartWidth - AppSpacing.lg * 2 - 2,
+              height: chartHeight,
+              child: LineChart(
+                LineChartData(
+                  minX: 1,
+                  maxX: 12,
+                  gridData: FlGridData(
+                    show: true,
+                    drawVerticalLine: false,
+                    getDrawingHorizontalLine: (_) => const FlLine(
+                      color: AppTheme.outlineVariant,
+                      strokeWidth: 1,
+                    ),
                   ),
-                ),
-                titlesData: _monthlyTitles(
-                  context,
-                  width,
-                  monthlyAccidents.values,
-                ),
-                borderData: FlBorderData(
-                  show: true,
-                  border: Border.all(color: AppTheme.outlineVariant),
-                ),
-                lineTouchData: LineTouchData(
-                  touchTooltipData: LineTouchTooltipData(
-                    getTooltipItems: (spots) => spots
-                        .map(
-                          (spot) => LineTooltipItem(
-                            formatCount(spot.y.toInt()),
-                            TextStyle(
-                              color: spot.bar.color ?? AppTheme.primary,
+                  titlesData: _monthlyTitles(
+                    context,
+                    chartWidth,
+                    monthlyAccidents.values,
+                  ),
+                  borderData: FlBorderData(
+                    show: true,
+                    border: Border.all(color: AppTheme.outlineVariant),
+                  ),
+                  lineTouchData: LineTouchData(
+                    touchTooltipData: LineTouchTooltipData(
+                      getTooltipItems: (spots) => spots
+                          .map(
+                            (spot) => LineTooltipItem(
+                              formatCount(spot.y.toInt()),
+                              TextStyle(
+                                color: spot.bar.color ?? AppTheme.primary,
+                              ),
                             ),
-                          ),
-                        )
-                        .toList(),
+                          )
+                          .toList(),
+                    ),
                   ),
+                  lineBarsData: [
+                    LineChartBarData(
+                      spots: spots,
+                      isCurved: true,
+                      color: theme.colorScheme.primary,
+                      barWidth: 3,
+                      dotData: FlDotData(
+                        show: true,
+                        getDotPainter: (spot, percent, barData, index) {
+                          return FlDotCirclePainter(
+                            radius: 4,
+                            color: theme.colorScheme.primary,
+                            strokeWidth: 2,
+                            strokeColor: AppTheme.surface,
+                          );
+                        },
+                      ),
+                      belowBarData: BarAreaData(
+                        show: true,
+                        color: theme.colorScheme.primary.withValues(alpha: 0.1),
+                      ),
+                    ),
+                  ],
                 ),
-                lineBarsData: [
-                  LineChartBarData(
-                    spots: spots,
-                    isCurved: true,
-                    color: theme.colorScheme.primary,
-                    barWidth: 3,
-                    dotData: FlDotData(
-                      show: true,
-                      getDotPainter: (spot, percent, barData, index) {
-                        return FlDotCirclePainter(
-                          radius: 4,
-                          color: theme.colorScheme.primary,
-                          strokeWidth: 2,
-                          strokeColor: AppTheme.surface,
-                        );
-                      },
-                    ),
-                    belowBarData: BarAreaData(
-                      show: true,
-                      color: theme.colorScheme.primary.withValues(alpha: 0.1),
-                    ),
-                  ),
-                ],
               ),
             ),
           ),
@@ -171,6 +180,11 @@ class SectionTwoCharts extends StatelessWidget {
     final theme = Theme.of(context);
     final narrow = width < 400;
     final chartHeight = narrow ? 220.0 : 300.0;
+    final chartWidth = _monthlyChartWidth(
+      context,
+      width,
+      typeMonthlyAccidents.values.expand((months) => months.values),
+    );
     final colors = [
       AppTheme.semanticFatalities,
       AppTheme.semanticInjuries,
@@ -225,44 +239,50 @@ class SectionTwoCharts extends StatelessWidget {
             style: theme.textTheme.titleMedium,
           ),
           const SizedBox(height: AppSpacing.lg),
-          SizedBox(
-            height: chartHeight,
-            child: LineChart(
-              LineChartData(
-                minX: 1,
-                maxX: 12,
-                gridData: FlGridData(
-                  show: true,
-                  drawVerticalLine: false,
-                  getDrawingHorizontalLine: (_) => const FlLine(
-                    color: AppTheme.outlineVariant,
-                    strokeWidth: 1,
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: SizedBox(
+              width: chartWidth - AppSpacing.lg * 2 - 2,
+              height: chartHeight,
+              child: LineChart(
+                LineChartData(
+                  minX: 1,
+                  maxX: 12,
+                  gridData: FlGridData(
+                    show: true,
+                    drawVerticalLine: false,
+                    getDrawingHorizontalLine: (_) => const FlLine(
+                      color: AppTheme.outlineVariant,
+                      strokeWidth: 1,
+                    ),
                   ),
-                ),
-                titlesData: _monthlyTitles(
-                  context,
-                  width,
-                  typeMonthlyAccidents.values.expand((months) => months.values),
-                ),
-                borderData: FlBorderData(
-                  show: true,
-                  border: Border.all(color: AppTheme.outlineVariant),
-                ),
-                lineTouchData: LineTouchData(
-                  touchTooltipData: LineTouchTooltipData(
-                    getTooltipItems: (spots) => spots
-                        .map(
-                          (spot) => LineTooltipItem(
-                            formatCount(spot.y.toInt()),
-                            TextStyle(
-                              color: spot.bar.color ?? AppTheme.primary,
+                  titlesData: _monthlyTitles(
+                    context,
+                    chartWidth,
+                    typeMonthlyAccidents.values.expand(
+                      (months) => months.values,
+                    ),
+                  ),
+                  borderData: FlBorderData(
+                    show: true,
+                    border: Border.all(color: AppTheme.outlineVariant),
+                  ),
+                  lineTouchData: LineTouchData(
+                    touchTooltipData: LineTouchTooltipData(
+                      getTooltipItems: (spots) => spots
+                          .map(
+                            (spot) => LineTooltipItem(
+                              formatCount(spot.y.toInt()),
+                              TextStyle(
+                                color: spot.bar.color ?? AppTheme.primary,
+                              ),
                             ),
-                          ),
-                        )
-                        .toList(),
+                          )
+                          .toList(),
+                    ),
                   ),
+                  lineBarsData: lines,
                 ),
-                lineBarsData: lines,
               ),
             ),
           ),
@@ -476,6 +496,23 @@ class SectionTwoCharts extends StatelessWidget {
         return Text(formatCount(value.toInt()), style: style);
       },
     );
+  }
+
+  double _monthlyChartWidth(
+    BuildContext context,
+    double width,
+    Iterable<int> counts,
+  ) {
+    final endpointWidth =
+        _axisLabelSize(context, 'Jan').width +
+        _axisLabelSize(context, _isMonthAvailable(12) ? 'Dec' : 'Dec*').width;
+    final minimum =
+        endpointWidth +
+        AppSpacing.sm +
+        _countAxisWidth(context, counts) +
+        AppSpacing.lg * 2 +
+        2;
+    return width.clamp(minimum, double.infinity);
   }
 
   FlTitlesData _monthlyTitles(

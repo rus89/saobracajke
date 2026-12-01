@@ -25,8 +25,8 @@ class HomeScreen extends ConsumerWidget {
     final asyncState = ref.watch(dashboardProvider);
     final theme = Theme.of(context);
     final textScaler = MediaQuery.textScalerOf(context);
-    final titleSize = theme.textTheme.titleMedium?.fontSize ?? 16;
-    final subtitleSize = theme.textTheme.labelSmall?.fontSize ?? 10;
+    final titleSize = theme.appBarTheme.titleTextStyle?.fontSize ?? 22;
+    final subtitleSize = theme.textTheme.bodySmall?.fontSize ?? 12;
     final extraToolbarHeight = math.max(
       0.0,
       textScaler.scale(titleSize) +
@@ -49,13 +49,13 @@ class HomeScreen extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('Pregled', style: theme.textTheme.titleMedium),
+                Text('Pregled', style: theme.appBarTheme.titleTextStyle),
                 if (year != null)
                   Text(
                     _dashboardSubtitle(state, year),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.labelSmall?.copyWith(
+                    style: theme.textTheme.bodySmall?.copyWith(
                       color: AppTheme.textSecondary,
                     ),
                   ),

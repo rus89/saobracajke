@@ -330,3 +330,19 @@ AAB built by Milan at 12:32 and submitted for review the same day.
 - Regression checks cover visual metrics, forward/back swiping, persisted skip
   and finish, both replay completion paths, and platform back. Existing Flutter
   tools and harness suffice; no dependency, hook, or reference bundle added.
+
+
+### 2026-12-01 — Material branding alignment
+
+- Main screens use Android Material Roboto typography, 22sp surface toolbar
+  titles, readable supporting labels, 48dp pill primary controls, and the
+  common 16dp card/content spacing while keeping navy and emerald identity.
+- Filled emerald controls use navy foreground for text contrast. Navigation
+  retains a tonal indicator with 12sp labels and distinct selection weights.
+- About presents its centered identity on an opaque surface gradient tinted
+  with 12% emerald. Introduction geometry and its local Material theme stay.
+- Monthly charts reserve both endpoint label widths and scroll horizontally
+  when enlarged text needs more room than the available plot width. The
+  320dp/double-text regression covers label collision after the type changes.
+- The existing Flutter checks and harness suffice; no package, hook, MCP
+  server, or reference bundle is needed for this presentation scope.

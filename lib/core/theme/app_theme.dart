@@ -14,7 +14,7 @@ class AppTheme {
   static const Color surfaceElevated = Color(0xFF162540);
   static const Color primary = Color(0xFF10B981);
   static const Color primaryDark = Color(0xFF059669);
-  static const Color onPrimary = Color(0xFFFFFFFF);
+  static const Color onPrimary = scaffoldBg;
   static const Color textPrimary = Color(0xFFE2EDF8);
   static const Color textSecondary = Color(0xFF8AADCC);
   static const Color textMuted = Color(0xFF8AA8C5);
@@ -64,10 +64,12 @@ class AppTheme {
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        backgroundColor: scaffoldBg,
+        backgroundColor: surface,
         foregroundColor: textPrimary,
         surfaceTintColor: Colors.transparent,
-        titleTextStyle: textTheme.titleMedium,
+        titleTextStyle: textTheme.titleLarge?.copyWith(
+          fontWeight: FontWeight.w500,
+        ),
         iconTheme: const IconThemeData(color: textPrimary),
         shape: const Border(bottom: BorderSide(color: outline, width: 1)),
       ),
@@ -90,9 +92,7 @@ class AppTheme {
             horizontal: AppSpacing.lg,
             vertical: AppSpacing.md,
           ),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-          ),
+          shape: const StadiumBorder(),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
@@ -156,8 +156,8 @@ class AppTheme {
                 ? primary
                 : textSecondary,
             fontWeight: states.contains(WidgetState.selected)
-                ? FontWeight.w700
-                : FontWeight.w600,
+                ? FontWeight.w600
+                : FontWeight.w500,
           ),
         ),
         elevation: 0,
@@ -191,93 +191,34 @@ class AppTheme {
   }
 
   static TextTheme _buildTextTheme() {
-    const family = 'DMSans';
-    const features = [FontFeature.tabularFigures()];
-    return const TextTheme(
-      displayLarge: TextStyle(
-        fontFamily: family,
+    final typography = Typography.material2021(
+      platform: TargetPlatform.android,
+    );
+    final material = typography.englishLike
+        .merge(typography.white)
+        .apply(bodyColor: textPrimary, displayColor: textPrimary);
+    const figures = [FontFeature.tabularFigures()];
+    return material.copyWith(
+      displayLarge: material.displayLarge?.copyWith(
         fontSize: 48,
         fontWeight: FontWeight.w800,
-        color: textPrimary,
         height: 1.0,
         letterSpacing: -2.0,
-        fontFeatures: features,
+        fontFeatures: figures,
       ),
-      displayMedium: TextStyle(
-        fontFamily: family,
+      displayMedium: material.displayMedium?.copyWith(
         fontSize: 32,
         fontWeight: FontWeight.w800,
-        color: textPrimary,
         height: 1.05,
         letterSpacing: -1.0,
-        fontFeatures: features,
+        fontFeatures: figures,
       ),
-      headlineMedium: TextStyle(
-        fontFamily: family,
-        fontSize: 20,
-        fontWeight: FontWeight.w700,
-        color: textPrimary,
-        fontFeatures: features,
-      ),
-      titleLarge: TextStyle(
-        fontFamily: family,
-        fontSize: 18,
-        fontWeight: FontWeight.w700,
-        color: textPrimary,
-      ),
-      titleMedium: TextStyle(
-        fontFamily: family,
-        fontSize: 16,
-        fontWeight: FontWeight.w600,
-        color: textPrimary,
-      ),
-      titleSmall: TextStyle(
-        fontFamily: family,
-        fontSize: 14,
-        fontWeight: FontWeight.w600,
-        color: textPrimary,
-      ),
-      bodyLarge: TextStyle(
-        fontFamily: family,
-        fontSize: 16,
-        fontWeight: FontWeight.w400,
-        color: textPrimary,
-        height: 1.5,
-      ),
-      bodyMedium: TextStyle(
-        fontFamily: family,
-        fontSize: 14,
-        fontWeight: FontWeight.w400,
-        color: textPrimary,
-        height: 1.5,
-      ),
-      bodySmall: TextStyle(
-        fontFamily: family,
+      titleMedium: material.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+      bodySmall: material.bodySmall?.copyWith(color: textSecondary),
+      labelMedium: material.labelMedium?.copyWith(color: textSecondary),
+      labelSmall: material.labelSmall?.copyWith(
         fontSize: 12,
-        fontWeight: FontWeight.w400,
         color: textSecondary,
-        height: 1.4,
-      ),
-      labelLarge: TextStyle(
-        fontFamily: family,
-        fontSize: 11,
-        fontWeight: FontWeight.w600,
-        color: textPrimary,
-        letterSpacing: 1.5,
-      ),
-      labelMedium: TextStyle(
-        fontFamily: family,
-        fontSize: 11,
-        fontWeight: FontWeight.w600,
-        color: textSecondary,
-        letterSpacing: 1.5,
-      ),
-      labelSmall: TextStyle(
-        fontFamily: family,
-        fontSize: 10,
-        fontWeight: FontWeight.w600,
-        color: textSecondary,
-        letterSpacing: 1.5,
       ),
     );
   }

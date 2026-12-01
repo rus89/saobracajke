@@ -100,6 +100,43 @@ void main() {
       expect(tester.widget<Icon>(find.byIcon(Icons.gavel)).size, 28);
     });
 
+    testWidgets('identity uses a full-width subtle emerald surface gradient', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(theme: AppTheme.dark, home: const AboutScreen()),
+      );
+      await tester.pumpAndSettle();
+      final hero = find.ancestor(
+        of: find.text('Saobracajke'),
+        matching: find.byWidgetPredicate((widget) {
+          if (widget is! Container) return false;
+          return widget.decoration is BoxDecoration &&
+              (widget.decoration! as BoxDecoration).gradient != null;
+        }),
+      );
+      expect(hero, findsOneWidget);
+      final container = tester.widget<Container>(hero);
+      final decoration = container.decoration! as BoxDecoration;
+      final gradient = decoration.gradient! as LinearGradient;
+      expect(container.padding, const EdgeInsets.all(16));
+      expect(decoration.borderRadius, BorderRadius.circular(12));
+      expect(gradient.begin, Alignment.topLeft);
+      expect(gradient.end, Alignment.bottomRight);
+      expect(gradient.colors, [
+        Color.alphaBlend(
+          AppTheme.primary.withValues(alpha: 0.12),
+          AppTheme.surface,
+        ),
+        AppTheme.surface,
+      ]);
+      expect(tester.getRect(hero).left, 16);
+      expect(
+        tester.getSize(hero).width,
+        MediaQuery.sizeOf(tester.element(hero)).width - 32,
+      );
+    });
+
     for (final width in [320.0, 1024.0]) {
       testWidgets(
         'keeps About content readable at width $width and double text',

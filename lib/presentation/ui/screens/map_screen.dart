@@ -560,13 +560,15 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     AccidentModel accident,
     GestureTapUpCallback onTapUp,
   ) {
+    final type = AccidentTypes.displayLabel(
+      AccidentTypes.normalize(accident.type),
+    );
     return Marker(
       point: point,
       width: _pinSize,
       height: _pinSize,
       child: Semantics(
-        label:
-            '${accident.type}, ${accident.department}, ${_dateLabel(accident.date)}',
+        label: '$type, ${accident.department}, ${formatDate(accident.date)}',
         button: true,
         excludeSemantics: true,
         onTap: () => _showAccidentDetails(accident),
@@ -622,8 +624,6 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     _mapController.move(camera.center, camera.zoom + delta);
   }
 
-  String _dateLabel(DateTime date) => '${date.day}.${date.month}.${date.year}';
-
   void _openLocation(List<AccidentModel> accidents) {
     if (accidents.length == 1) {
       _showAccidentDetails(accidents.single);
@@ -641,9 +641,12 @@ class _MapScreenState extends ConsumerState<MapScreen> {
           itemCount: accidents.length,
           itemBuilder: (context, index) {
             final accident = accidents[index];
+            final type = AccidentTypes.displayLabel(
+              AccidentTypes.normalize(accident.type),
+            );
             return ListTile(
               title: Text('Nezgoda ${accident.id}'),
-              subtitle: Text('${_dateLabel(accident.date)} · ${accident.type}'),
+              subtitle: Text('${formatDate(accident.date)} · $type'),
               onTap: () => Navigator.pop(context, accident),
             );
           },

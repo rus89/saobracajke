@@ -382,7 +382,7 @@ void main() {
     expect(bounds.south, lessThan(44));
     expect(bounds.north, greaterThan(44));
 
-    await tester.tap(find.bySemanticsLabel('Sa povredjenim, Dept1, 1.6.2023'));
+    await tester.tap(find.bySemanticsLabel('Sa povređenim, Dept1, 1.6.2023.'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Participants one'), findsOneWidget);
@@ -403,6 +403,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.textContaining('Nezgoda one'), findsOneWidget);
       expect(find.textContaining('Nezgoda two'), findsOneWidget);
+      expect(find.text('1.6.2023. · Sa povređenim'), findsNWidgets(2));
       await tester.tap(find.textContaining('Nezgoda two'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
@@ -421,7 +422,7 @@ void main() {
     MapScreen.testMapController!.move(const LatLng(44, 21), 18);
     await _waitForAccidentsToSettle(tester);
 
-    final pins = find.bySemanticsLabel('Sa povredjenim, Dept1, 1.6.2023');
+    final pins = find.bySemanticsLabel('Sa povređenim, Dept1, 1.6.2023.');
     expect(pins, findsNWidgets(2));
     final firstCenter = tester.getCenter(pins.first);
     final secondCenter = tester.getCenter(pins.last);

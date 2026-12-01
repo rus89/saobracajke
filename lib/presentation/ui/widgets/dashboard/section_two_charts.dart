@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:saobracajke/core/formatting/serbian_format.dart';
 import 'package:saobracajke/core/theme/app_spacing.dart';
 import 'package:saobracajke/core/theme/app_theme.dart';
+import 'package:saobracajke/domain/accident_types.dart';
 
 const List<String> _monthAbbreviations = [
   'Jan',
@@ -286,7 +287,12 @@ class SectionTwoCharts extends StatelessWidget {
                   ),
                   const SizedBox(width: AppSpacing.sm),
                   Flexible(
-                    child: Text(entry.value, style: theme.textTheme.bodyMedium),
+                    child: Text(
+                      AccidentTypes.displayLabel(
+                        AccidentTypes.normalize(entry.value),
+                      ),
+                      style: theme.textTheme.bodyMedium,
+                    ),
                   ),
                 ],
               );

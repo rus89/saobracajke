@@ -266,8 +266,8 @@ void main() {
 
       // Legend labels from typeMonthlyAccidents keys
       expect(find.text(AccidentTypes.fatalities), findsOneWidget);
-      expect(find.text(AccidentTypes.injuries), findsOneWidget);
-      expect(find.text(AccidentTypes.materialDamage), findsOneWidget);
+      expect(find.text(AccidentTypes.injuriesDisplayLabel), findsOneWidget);
+      expect(find.text('Materijalna šteta'), findsOneWidget);
     });
   });
 

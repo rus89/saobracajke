@@ -258,3 +258,10 @@ AAB built by Milan at 12:32 and submitted for review the same day.
   and selected/unselected icon and label contrast. Integration navigation
   finders, feedback label, and final-dot date matching follow the current UI.
   Screenshot capture navigates by icons and needs no type-finder change.
+
+
+### 2026-12-01 — Map and chart display labels
+
+- Map marker and location chooser dates use the same Serbian formatter as
+  accident details. Map severity labels and monthly chart legends normalize
+  source keys through AccidentTypes.displayLabel before presenting them.

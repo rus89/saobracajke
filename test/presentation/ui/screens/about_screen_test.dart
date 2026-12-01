@@ -1,6 +1,7 @@
 // ABOUTME: Widget tests for the About screen content and layout.
 // ABOUTME: Verifies all required text sections render correctly.
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -86,7 +87,7 @@ void main() {
         'Saobracajke',
         'Serbia Open Data',
         'Saobraćajne nezgode u Srbiji',
-        'v1.1.1+4',
+        'Verzija 1.1.1+4',
       ]) {
         expect(
           tester.getCenter(find.text(label)).dx,
@@ -168,6 +169,23 @@ void main() {
       }
     });
 
+    testWidgets('portfolio exposes an actionable screen reader button', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await tester.pumpWidget(buildSubject());
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Sve aplikacije'));
+      await tester.pumpAndSettle();
+      final node = tester.getSemantics(
+        find.bySemanticsLabel(
+          'Otvori sve aplikacije izdavača Serbia Open Data',
+        ),
+      );
+      expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+      semantics.dispose();
+    });
+
     testWidgets('displays app name', (WidgetTester tester) async {
       await tester.pumpWidget(buildSubject());
       await tester.pumpAndSettle();
@@ -213,7 +231,7 @@ void main() {
       await tester.pumpWidget(buildSubject());
       await tester.pumpAndSettle();
 
-      expect(find.text('v1.1.1+4'), findsOneWidget);
+      expect(find.text('Verzija 1.1.1+4'), findsOneWidget);
     });
 
     testWidgets('displays data source information with clickable link', (
@@ -235,9 +253,9 @@ void main() {
       await tester.pumpWidget(buildSubject());
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('edukativne svrhe'), findsOneWidget);
+      expect(find.textContaining('obrazovne svrhe'), findsOneWidget);
       expect(
-        find.textContaining('nije povezan ni sa jednim državnim organom'),
+        find.textContaining('nije povezana ni sa jednim državnim organom'),
         findsOneWidget,
       );
       expect(find.textContaining('nisu za zvaničnu upotrebu'), findsOneWidget);

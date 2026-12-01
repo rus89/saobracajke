@@ -302,3 +302,7 @@ AAB built by Milan at 12:32 and submitted for review the same day.
 - Regression checks cover centered asset identity, card order, 320/1024 widths
   at double text size, support fallback, and shell-preserving guide replay.
   Existing Flutter checks and harness suffice; no dependency or hook added.
+- Screen-reader actions include a semantic tap handler even when descendant
+  labels are excluded. The portfolio regression checks the rendered semantics
+  node. Version display uses “Verzija” and retains the build number; the mail
+  body preserves its existing version format. Source copy names MUP.

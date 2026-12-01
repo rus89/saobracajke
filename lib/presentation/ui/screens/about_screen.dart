@@ -87,7 +87,7 @@ class _AboutScreenState extends State<AboutScreen> {
       if (!mounted) return;
       setState(() {
         _packageInfo = info;
-        _versionLabel = 'v${info.version}+${info.buildNumber}';
+        _versionLabel = 'Verzija ${info.version}+${info.buildNumber}';
       });
     } on Exception catch (_) {
       // Version metadata is optional for information and support actions.
@@ -160,7 +160,7 @@ class _AboutScreenState extends State<AboutScreen> {
                       icon: Icons.gavel,
                       title: 'Napomena o nezavisnosti',
                       body:
-                          'Aplikaciju razvija nezavisan izdavač Serbia Open Data i autor nije povezan ni sa jednim državnim organom, institucijom ili organizacijom. Podaci potiču sa portala data.gov.rs i koriste se isključivo u informativne i edukativne svrhe. Prikazuju se u viđenom stanju, nisu za zvaničnu upotrebu i mogu biti nepotpuni ili zastareli.',
+                          'Aplikaciju razvija nezavisan izdavač Serbia Open Data i nije povezana ni sa jednim državnim organom, institucijom ili organizacijom. Podaci potiču sa portala data.gov.rs i koriste se isključivo u informativne i obrazovne svrhe. Prikazuju se u viđenom stanju, nisu za zvaničnu upotrebu i mogu biti nepotpuni ili zastareli.',
                     ),
                   ];
                   if (constraints.maxWidth >= 992) {
@@ -252,7 +252,7 @@ class _AboutScreenState extends State<AboutScreen> {
 @visibleForTesting
 String buildDataSourceBody(DatasetInfo? datasetInfo) {
   const source =
-      'Podaci u ovoj aplikaciji potiču sa portala otvorenih podataka Republike Srbije.';
+      'Podaci Ministarstva unutrašnjih poslova (MUP) u ovoj aplikaciji potiču sa portala otvorenih podataka Republike Srbije (data.gov.rs).';
   if (datasetInfo == null) return source;
   final coverage =
       'Podaci od ${datasetInfo.firstDate.year}. do ${formatDate(datasetInfo.latestDate)}';
@@ -283,6 +283,7 @@ class _ActionCard extends StatelessWidget {
       container: true,
       excludeSemantics: true,
       label: semanticsLabel,
+      onTap: onTap,
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: AppTheme.surface,

@@ -3,12 +3,15 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:saobracajke/core/formatting/serbian_format.dart';
 import 'package:saobracajke/core/theme/app_spacing.dart';
 import 'package:saobracajke/core/theme/app_theme.dart';
 import 'package:saobracajke/domain/models/dataset_info.dart';
 import 'package:url_launcher/url_launcher.dart';
+
+@visibleForTesting
+const String portfolioUrl = 'https://rus89.github.io/serbia-open-data-website/';
 
 const String _feedbackEmail = 'serbiaopendataapps@gmail.com';
 
@@ -32,9 +35,7 @@ bool isExternalHttpUrl(String url) {
 
 @visibleForTesting
 Uri buildFeedbackUri(PackageInfo info) {
-  final subject = Uri.encodeComponent(
-    'Saobraćajne Nezgode — povratna informacija',
-  );
+  final subject = Uri.encodeComponent('Saobracajke — povratna informacija');
   final body = Uri.encodeComponent(
     'Verzija aplikacije: v${info.version}+${info.buildNumber}\n\n',
   );
@@ -142,6 +143,11 @@ class _AboutScreenState extends State<AboutScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _Hero(theme: theme, version: _versionLabel),
+              TextButton.icon(
+                onPressed: () => _openExternalUrl(context, portfolioUrl),
+                icon: const Icon(Icons.open_in_new),
+                label: const Text('Sve aplikacije'),
+              ),
               const SizedBox(height: AppSpacing.lg),
               _InfoCard(
                 theme: theme,
@@ -178,9 +184,9 @@ class _AboutScreenState extends State<AboutScreen> {
                 theme: theme,
                 icon: Icons.mail_outline,
                 iconColor: AppTheme.primary,
-                title: 'Prijavite grešku ili predlog',
+                title: 'Pošalji povratnu informaciju',
                 subtitle: 'Pošaljite poruku autoru',
-                semanticsLabel: 'Prijavite grešku ili predlog autoru',
+                semanticsLabel: 'Pošalji povratnu informaciju autoru',
                 onTap: () => _openFeedback(context),
               ),
               const SizedBox(height: AppSpacing.md),
@@ -188,7 +194,7 @@ class _AboutScreenState extends State<AboutScreen> {
                 theme: theme,
                 icon: Icons.privacy_tip_outlined,
                 iconColor: AppTheme.primary,
-                title: 'Politika Privatnosti',
+                title: 'Politika privatnosti',
                 subtitle: 'Otvori u pretraživaču',
                 semanticsLabel: 'Otvori politiku privatnosti u pretraživaču',
                 onTap: () => _openExternalUrl(context, privacyPolicyUrl),
@@ -208,7 +214,7 @@ String buildDataSourceBody(DatasetInfo? datasetInfo) {
       'Podaci u ovoj aplikaciji potiču sa portala otvorenih podataka Republike Srbije.';
   if (datasetInfo == null) return source;
   final coverage =
-      'Podaci od ${datasetInfo.firstDate.year}. do ${DateFormat('d.M.yyyy').format(datasetInfo.latestDate)}.';
+      'Podaci od ${datasetInfo.firstDate.year}. do ${formatDate(datasetInfo.latestDate)}';
   return '$source\n\n$coverage';
 }
 
@@ -339,14 +345,14 @@ class _Hero extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Saobraćajne Nezgode',
+                        'Saobracajke',
                         style: theme.textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.w800,
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Otvoreni podaci Srbije',
+                        'Serbia Open Data',
                         style: theme.textTheme.bodySmall,
                       ),
                     ],

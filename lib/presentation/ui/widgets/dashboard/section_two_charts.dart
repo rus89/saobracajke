@@ -2,6 +2,7 @@
 // ABOUTME: Includes total monthly trend, per-type monthly breakdown, and station ranking.
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:saobracajke/core/formatting/serbian_format.dart';
 import 'package:saobracajke/core/theme/app_spacing.dart';
 import 'package:saobracajke/core/theme/app_theme.dart';
 
@@ -57,7 +58,7 @@ class SectionTwoCharts extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       label:
-          'Charts: monthly accidents, accidents by type per month, top police stations',
+          'Grafikoni: nezgode po mesecima i vrsti, vodeće policijske stanice',
       child: LayoutBuilder(
         builder: (context, constraints) => Column(
           children: [
@@ -118,6 +119,20 @@ class SectionTwoCharts extends StatelessWidget {
                 borderData: FlBorderData(
                   show: true,
                   border: Border.all(color: AppTheme.outlineVariant),
+                ),
+                lineTouchData: LineTouchData(
+                  touchTooltipData: LineTouchTooltipData(
+                    getTooltipItems: (spots) => spots
+                        .map(
+                          (spot) => LineTooltipItem(
+                            formatCount(spot.y.toInt()),
+                            TextStyle(
+                              color: spot.bar.color ?? AppTheme.primary,
+                            ),
+                          ),
+                        )
+                        .toList(),
+                  ),
                 ),
                 lineBarsData: [
                   LineChartBarData(
@@ -231,6 +246,20 @@ class SectionTwoCharts extends StatelessWidget {
                 borderData: FlBorderData(
                   show: true,
                   border: Border.all(color: AppTheme.outlineVariant),
+                ),
+                lineTouchData: LineTouchData(
+                  touchTooltipData: LineTouchTooltipData(
+                    getTooltipItems: (spots) => spots
+                        .map(
+                          (spot) => LineTooltipItem(
+                            formatCount(spot.y.toInt()),
+                            TextStyle(
+                              color: spot.bar.color ?? AppTheme.primary,
+                            ),
+                          ),
+                        )
+                        .toList(),
+                  ),
                 ),
                 lineBarsData: lines,
               ),
@@ -362,6 +391,15 @@ class SectionTwoCharts extends StatelessWidget {
                     show: true,
                     border: Border.all(color: AppTheme.outlineVariant),
                   ),
+                  barTouchData: BarTouchData(
+                    touchTooltipData: BarTouchTooltipData(
+                      getTooltipItem: (group, groupIndex, rod, rodIndex) =>
+                          BarTooltipItem(
+                            formatCount(rod.toY.toInt()),
+                            const TextStyle(color: AppTheme.primary),
+                          ),
+                    ),
+                  ),
                   barGroups: topStations.asMap().entries.map((entry) {
                     return BarChartGroupData(
                       x: entry.key,
@@ -400,8 +438,10 @@ class SectionTwoCharts extends StatelessWidget {
 
   double _countAxisWidth(BuildContext context, Iterable<int> counts) {
     final maximum = counts.fold(0, (max, count) => count > max ? count : max);
-    final digits = (maximum * 1.25).ceil().toString().length;
-    return _axisLabelSize(context, '9' * digits).width + AppSpacing.sm;
+    final label = formatCount(
+      (maximum * 1.25).ceil(),
+    ).replaceAll(RegExp('[0-9]'), '9');
+    return _axisLabelSize(context, label).width + AppSpacing.sm;
   }
 
   SideTitles _countTitles(BuildContext context, double reservedSize) {
@@ -427,7 +467,7 @@ class SectionTwoCharts extends StatelessWidget {
         if ((value / meta.appliedInterval).round() % interval != 0) {
           return const SizedBox.shrink();
         }
-        return Text(value.toInt().toString(), style: style);
+        return Text(formatCount(value.toInt()), style: style);
       },
     );
   }

@@ -8,6 +8,7 @@ import 'package:saobracajke/core/di/repository_providers.dart';
 import 'package:saobracajke/core/services/database_service.dart';
 import 'package:saobracajke/core/theme/app_theme.dart';
 import 'package:saobracajke/presentation/ui/main_scaffold.dart';
+import 'package:saobracajke/presentation/ui/screens/about_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() async {
@@ -84,7 +85,9 @@ class _SplashScreenState extends State<SplashScreen> {
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,
       body: Semantics(
-        label: _isLoading ? 'Aplikacija se učitava' : 'Greška pri pripremi baze podataka',
+        label: _isLoading
+            ? 'Aplikacija se učitava'
+            : 'Greška pri pripremi baze podataka',
         child: Center(
           child: _isLoading
               ? const _LoadingContent()
@@ -110,7 +113,7 @@ class _LoadingContent extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Text(
-            'Saobraćajne Nezgode',
+            'Saobracajke',
             style: theme.textTheme.headlineMedium?.copyWith(
               color: theme.colorScheme.primary,
             ),
@@ -172,6 +175,12 @@ class _ErrorContent extends StatelessWidget {
                 backgroundColor: theme.colorScheme.primary,
                 foregroundColor: theme.colorScheme.onPrimary,
               ),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).push<void>(
+                MaterialPageRoute(builder: (_) => const AboutScreen()),
+              ),
+              child: const Text('O aplikaciji'),
             ),
           ],
         ),

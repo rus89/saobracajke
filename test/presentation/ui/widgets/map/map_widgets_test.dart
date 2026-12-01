@@ -9,8 +9,10 @@ import 'package:saobracajke/presentation/ui/widgets/map/accident_detail_sheet.da
 import 'package:saobracajke/presentation/ui/widgets/map/glassy_fab.dart';
 import 'package:saobracajke/presentation/ui/widgets/map/map_legend.dart';
 
-Widget _wrap(Widget child) =>
-    MaterialApp(theme: AppTheme.dark, home: Scaffold(body: child));
+Widget _wrap(Widget child) => MaterialApp(
+  theme: AppTheme.dark,
+  home: Scaffold(body: child),
+);
 
 void main() {
   group('MapLegend', () {
@@ -32,8 +34,9 @@ void main() {
   });
 
   group('GlassyFab', () {
-    testWidgets('zoom in variant exposes Zoom in semantics as a button',
-        (tester) async {
+    testWidgets('zoom in variant exposes Zoom in semantics as a button', (
+      tester,
+    ) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
         _wrap(
@@ -52,8 +55,9 @@ void main() {
   });
 
   group('AccidentDetailSheet', () {
-    testWidgets('renders all four meta fields for a given accident',
-        (tester) async {
+    testWidgets('renders all four meta fields for a given accident', (
+      tester,
+    ) async {
       final accident = AccidentModel(
         id: '1',
         department: 'PU Beograd',
@@ -69,8 +73,8 @@ void main() {
       expect(find.text('VREME'), findsOneWidget);
       expect(find.text('STANICA'), findsOneWidget);
       expect(find.text('UČESNICI'), findsOneWidget);
-      expect(find.text('17.5.2024'), findsOneWidget);
-      expect(find.text('9:05'), findsOneWidget);
+      expect(find.text('17.5.2024.'), findsOneWidget);
+      expect(find.text('09:05'), findsOneWidget);
       expect(find.text('PS Vračar'), findsOneWidget);
       expect(find.text('Automobil'), findsOneWidget);
     });

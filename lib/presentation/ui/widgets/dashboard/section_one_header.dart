@@ -1,7 +1,7 @@
 // ABOUTME: Dashboard section 1 body: hero KPI card plus mini stats for injuries/fatalities/material damage.
 // ABOUTME: Arranges metrics to fit the available width and text size.
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import 'package:saobracajke/core/formatting/serbian_format.dart';
 import 'package:saobracajke/core/theme/app_spacing.dart';
 import 'package:saobracajke/core/theme/app_theme.dart';
 import 'package:saobracajke/presentation/ui/widgets/delta_badge.dart';
@@ -42,12 +42,12 @@ class SectionOneHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final comparisonLabel = comparisonNote ?? 'prošlu godinu';
     final heroTrailing = comparisonNote == null
-        ? 'vs prošle godine'
-        : 'vs $comparisonNote';
+        ? 'u odnosu na prošlu godinu'
+        : 'u odnosu na $comparisonNote';
     return Semantics(
       label:
-          'Ukupno nezgoda: $totalAccidents. $_injuriesLabel: $injuries. '
-          '$_fatalitiesLabel: $fatalities. Materijalna šteta: $materialDamageAccidents.',
+          'Ukupno nezgoda: ${formatCount(totalAccidents)}. $_injuriesLabel: ${formatCount(injuries)}. '
+          '$_fatalitiesLabel: ${formatCount(fatalities)}. Materijalna šteta: ${formatCount(materialDamageAccidents)}.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -124,7 +124,7 @@ class _HeroCard extends StatelessWidget {
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    NumberFormat('#,###').format(total),
+                    formatCount(total),
                     style: theme.textTheme.displayLarge,
                   ),
                 ),
@@ -269,7 +269,7 @@ class _MiniStat extends StatelessWidget {
       fit: BoxFit.scaleDown,
       alignment: Alignment.centerLeft,
       child: Text(
-        NumberFormat('#,###').format(count),
+        formatCount(count),
         style: theme.textTheme.headlineMedium?.copyWith(
           fontSize: compact ? 22 : 26,
         ),

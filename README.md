@@ -1,4 +1,4 @@
-# 🚗 Saobraćajke - Serbian Traffic Accidents Dashboard
+# 🚗 Saobracajke - Serbian Traffic Accidents Dashboard
 
 A Flutter application for visualizing and analyzing traffic accident data from Serbian Open Data sources. The app provides interactive dashboards, charts, and a map view to explore traffic incidents across Serbia.
 
@@ -49,7 +49,7 @@ lib/
 
 ## 🛠️ Tech Stack
 
-- **Flutter** 3.10+ (Dart)
+- **Flutter** 3.41.3 (Dart 3.11.1)
 - **State Management**: [flutter_riverpod](https://riverpod.dev/) ^3.2.0
 - **Database**: [sqflite](https://pub.dev/packages/sqflite) ^2.4.2 (SQLite)
 - **Charts**: [fl_chart](https://pub.dev/packages/fl_chart) ^1.1.1
@@ -74,7 +74,7 @@ The app uses a pre-packaged SQLite database (`assets/db/serbian_traffic.db.zip`)
 
 ### Prerequisites
 
-- Flutter SDK ^3.10.7
+- Flutter SDK 3.41.3 (CI version; Dart SDK ^3.10.7)
 - Visual Studio Code
 
 ### Installation
@@ -90,6 +90,25 @@ flutter pub get
 # Run the app
 flutter run
 ```
+
+Shared presentation and maintenance rules: [keeping the apps in sync](https://github.com/rus89/serbia-open-data-website#keeping-the-apps-in-sync).
+
+## Developer checks
+
+Pull requests and pushes to `main` run separate `flutter analyze` and `flutter test`
+jobs with Flutter 3.41.3. Run the same checks locally before committing:
+
+```bash
+flutter pub get
+flutter analyze
+flutter test
+```
+
+Repository tests use `sqflite_common_ffi` and the `sqlite3` package's native build
+hook, which downloads its verified SQLite binary on the first test run. CI uses
+the same path; no local SQLite path or release signing keys are needed.
+The existing pre-commit hook also runs analysis and tests. Device integration
+tests remain a separate `flutter test integration_test/` check.
 
 ## 📄 License
 

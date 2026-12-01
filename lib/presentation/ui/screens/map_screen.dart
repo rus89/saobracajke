@@ -6,8 +6,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:saobracajke/core/formatting/serbian_format.dart';
 import 'package:saobracajke/core/theme/app_spacing.dart';
 import 'package:saobracajke/core/theme/app_theme.dart';
 import 'package:saobracajke/domain/accident_types.dart';
@@ -44,7 +44,6 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   static const _clusterSize = 50.0;
   static const _pinSize = 44.0;
   static const _viewportDelay = Duration(milliseconds: 160);
-  static final _countFormat = NumberFormat.decimalPattern('sr_Latn');
   static final _serbiaFit = CameraFit.bounds(
     bounds: LatLngBounds(const LatLng(41.8, 18.75), const LatLng(46.25, 23.05)),
     padding: const EdgeInsets.fromLTRB(20, 20, 20, 48),
@@ -454,8 +453,8 @@ class _MapScreenState extends ConsumerState<MapScreen> {
       (sum, cluster) => sum + cluster.count,
     );
     final prefix = _viewport?.bounds == null ? 'Prikazano' : 'U ovoj oblasti';
-    final displayed = _countFormat.format(represented);
-    final totalLabel = _countFormat.format(total);
+    final displayed = formatCount(represented);
+    final totalLabel = formatCount(total);
     return Text(
       '$prefix $displayed od ukupno $totalLabel nezgoda',
       style: Theme.of(context).textTheme.labelMedium,
@@ -517,7 +516,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     VoidCallback onTap, {
     GestureTapUpCallback? pinTap,
   }) {
-    final label = _countFormat.format(count);
+    final label = formatCount(count);
     return Marker(
       point: point,
       width: _clusterSize,

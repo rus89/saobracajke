@@ -112,10 +112,10 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      wrap(const DeltaBadge(delta: -3, trailing: 'vs prošle godine')),
+      wrap(const DeltaBadge(delta: -3, trailing: 'u odnosu na prošlu godinu')),
     );
     expect(find.text('-3'), findsOneWidget);
-    expect(find.text('vs prošle godine'), findsOneWidget);
+    expect(find.text('u odnosu na prošlu godinu'), findsOneWidget);
   });
 
   testWidgets(
@@ -129,7 +129,10 @@ void main() {
               alignment: Alignment.topLeft,
               child: SizedBox(
                 width: 180,
-                child: DeltaBadge(delta: 1856, trailing: 'vs jan–okt 2025'),
+                child: DeltaBadge(
+                  delta: 1856,
+                  trailing: 'u odnosu na jan–okt 2025',
+                ),
               ),
             ),
           ),
@@ -138,8 +141,10 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(
-        tester.getBottomLeft(find.text('+1856')).dy,
-        lessThanOrEqualTo(tester.getTopLeft(find.text('vs jan–okt 2025')).dy),
+        tester.getBottomLeft(find.text('+1.856')).dy,
+        lessThanOrEqualTo(
+          tester.getTopLeft(find.text('u odnosu na jan–okt 2025')).dy,
+        ),
       );
     },
   );

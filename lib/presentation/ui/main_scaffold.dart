@@ -24,9 +24,9 @@ class _MainScaffoldState extends ConsumerState<MainScaffold> {
     return Scaffold(
       body: Semantics(
         label: switch (_currentIndex) {
-          0 => 'Pregled tab content',
-          1 => 'Mapa tab content',
-          2 => 'O aplikaciji tab content',
+          0 => 'Sadržaj kartice Pregled',
+          1 => 'Sadržaj kartice Mapa',
+          2 => 'Sadržaj kartice O aplikaciji',
           _ => '',
         },
         child: IndexedStack(
@@ -39,7 +39,7 @@ class _MainScaffoldState extends ConsumerState<MainScaffold> {
         ),
       ),
       bottomNavigationBar: Semantics(
-        label: 'Main navigation. Tab ${_currentIndex + 1} of 3 selected.',
+        label: 'Glavna navigacija. Izabrana kartica ${_currentIndex + 1} od 3.',
         child: BottomNavigationBar(
           currentIndex: _currentIndex,
           onTap: (index) => setState(() => _currentIndex = index),

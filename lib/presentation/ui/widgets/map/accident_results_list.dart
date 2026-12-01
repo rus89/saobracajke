@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:saobracajke/core/di/repository_providers.dart';
+import 'package:saobracajke/core/formatting/serbian_format.dart';
 import 'package:saobracajke/domain/accident_types.dart';
 import 'package:saobracajke/domain/models/accident_model.dart';
 import 'package:saobracajke/domain/repositories/traffic_repository.dart';
@@ -101,7 +102,7 @@ class _AccidentResultsListState extends ConsumerState<AccidentResultsList> {
                 child: Text(
                   _total == null
                       ? 'Rezultati nezgoda'
-                      : 'Ukupno nezgoda: $_total',
+                      : 'Ukupno nezgoda: ${formatCount(_total!)}',
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
               ),
@@ -154,10 +155,8 @@ class _AccidentResultsListState extends ConsumerState<AccidentResultsList> {
     final type = AccidentTypes.displayLabel(
       AccidentTypes.normalize(accident.type),
     );
-    final date =
-        '${accident.date.day}.${accident.date.month}.${accident.date.year}';
-    final time =
-        '${accident.date.hour}:${accident.date.minute.toString().padLeft(2, '0')}';
+    final date = formatDate(accident.date);
+    final time = formatTime(accident.date);
     void openDetails() {
       showModalBottomSheet<void>(
         context: context,

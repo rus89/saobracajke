@@ -2,6 +2,7 @@
 // ABOUTME: Shows accidents by season, weekday vs weekend, and time of day.
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:saobracajke/core/formatting/serbian_format.dart';
 import 'package:saobracajke/core/theme/app_spacing.dart';
 import 'package:saobracajke/core/theme/app_theme.dart';
 
@@ -21,7 +22,7 @@ class SectionThreeTemporal extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       label:
-          'Temporal distribution: by season, weekday vs weekend, time of day',
+          'Vremenska raspodela: godišnja doba, radni dani i vikend, doba dana',
       child: LayoutBuilder(
         builder: (context, constraints) => Column(
           children: [
@@ -55,7 +56,7 @@ class SectionThreeTemporal extends StatelessWidget {
     int colorIndex = 0;
 
     seasonCounts.forEach((season, count) {
-      final percentage = (count / total * 100).toStringAsFixed(1);
+      final percentage = formatDecimal(count / total * 100);
       sections.add(
         PieChartSectionData(
           color: colors[colorIndex % colors.length],
@@ -142,7 +143,7 @@ class SectionThreeTemporal extends StatelessWidget {
                                     ),
                                   ),
                                   Text(
-                                    '$count nesreća',
+                                    '${formatCount(count)} nesreća',
                                     style: theme.textTheme.bodySmall?.copyWith(
                                       color: AppTheme.textSecondary,
                                     ),
@@ -218,7 +219,7 @@ class SectionThreeTemporal extends StatelessWidget {
                                                   ),
                                             ),
                                             Text(
-                                              '$count nesreća',
+                                              '${formatCount(count)} nesreća',
                                               style: theme.textTheme.bodySmall
                                                   ?.copyWith(
                                                     color:
@@ -259,7 +260,7 @@ class SectionThreeTemporal extends StatelessWidget {
     for (final key in orderedKeys) {
       final count = weekendCounts[key] ?? 0;
       if (count > 0) {
-        final percentage = (count / total * 100).toStringAsFixed(1);
+        final percentage = formatDecimal(count / total * 100);
         sections.add(
           PieChartSectionData(
             color: colors[colorIndex],
@@ -293,7 +294,7 @@ class SectionThreeTemporal extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Nesreće: Radni dani vs Vikend',
+            'Nesreće: Radni dani i vikend',
             style: theme.textTheme.titleMedium,
           ),
           const SizedBox(height: AppSpacing.xxl),
@@ -345,7 +346,7 @@ class SectionThreeTemporal extends StatelessWidget {
                                     ),
                                   ),
                                   Text(
-                                    '$count nesreća',
+                                    '${formatCount(count)} nesreća',
                                     style: theme.textTheme.bodySmall?.copyWith(
                                       color: AppTheme.textSecondary,
                                     ),
@@ -415,7 +416,7 @@ class SectionThreeTemporal extends StatelessWidget {
                                               ),
                                         ),
                                         Text(
-                                          '$count nesreća',
+                                          '${formatCount(count)} nesreća',
                                           style: theme.textTheme.bodySmall
                                               ?.copyWith(
                                                 color: theme
@@ -457,7 +458,7 @@ class SectionThreeTemporal extends StatelessWidget {
     int colorIndex = 0;
 
     timeOfDayCounts.forEach((timeOfDay, count) {
-      final percentage = (count / total * 100).toStringAsFixed(1);
+      final percentage = formatDecimal(count / total * 100);
       sections.add(
         PieChartSectionData(
           color: colors[colorIndex % colors.length],
@@ -541,7 +542,7 @@ class SectionThreeTemporal extends StatelessWidget {
                                     ),
                                   ),
                                   Text(
-                                    '$count nesreća',
+                                    '${formatCount(count)} nesreća',
                                     style: theme.textTheme.bodySmall?.copyWith(
                                       color: AppTheme.textSecondary,
                                     ),
@@ -617,7 +618,7 @@ class SectionThreeTemporal extends StatelessWidget {
                                                   ),
                                             ),
                                             Text(
-                                              '$count nesreća',
+                                              '${formatCount(count)} nesreća',
                                               style: theme.textTheme.bodySmall
                                                   ?.copyWith(
                                                     color:

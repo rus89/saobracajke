@@ -109,6 +109,16 @@ void main() {
     },
   );
 
+  testWidgets('formats result totals, dates and times in Serbian', (
+    tester,
+  ) async {
+    final repo = _Repo()..total = 1234;
+    await tester.pumpWidget(_app(repo));
+    await tester.pumpAndSettle();
+    expect(find.text('Ukupno nezgoda: 1.234'), findsOneWidget);
+    expect(find.text('17.5.2025. u 09:05'), findsWidgets);
+  });
+
   testWidgets('retries errors and shows empty results', (tester) async {
     final repo = _Repo()..fail = true;
     await tester.pumpWidget(_app(repo));

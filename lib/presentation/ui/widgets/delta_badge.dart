@@ -1,6 +1,7 @@
 // ABOUTME: Polarity-aware pill badge for year-over-year deltas.
 // ABOUTME: Red when worse (delta > 0), emerald when better, muted when unchanged.
 import 'package:flutter/material.dart';
+import 'package:saobracajke/core/formatting/serbian_format.dart';
 import 'package:saobracajke/core/theme/app_spacing.dart';
 import 'package:saobracajke/core/theme/app_theme.dart';
 
@@ -29,11 +30,13 @@ class DeltaBadge extends StatelessWidget {
     if (delta > 0) {
       color = AppTheme.error;
       arrow = Icons.arrow_upward;
-      semanticLabel = 'Porast za $delta u odnosu na $comparisonLabel';
+      semanticLabel =
+          'Porast za ${formatCount(delta)} u odnosu na $comparisonLabel';
     } else if (delta < 0) {
       color = AppTheme.primary;
       arrow = Icons.arrow_downward;
-      semanticLabel = 'Pad za ${-delta} u odnosu na $comparisonLabel';
+      semanticLabel =
+          'Pad za ${formatCount(-delta)} u odnosu na $comparisonLabel';
     } else {
       color = AppTheme.textSecondary;
       arrow = null;
@@ -69,7 +72,7 @@ class DeltaBadge extends StatelessWidget {
                 ],
                 Flexible(
                   child: Text(
-                    '$sign$delta',
+                    '$sign${formatCount(delta)}',
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: color,
                       fontWeight: FontWeight.w700,

@@ -43,6 +43,25 @@ void main() {
       expect(find.text('O aplikaciji'), findsOneWidget);
     });
 
+    testWidgets('about remains accessible when dashboard data fails', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            repositoryProvider.overrideWithValue(_FailingRepo()),
+            sharedPreferencesProvider.overrideWithValue(_prefs),
+          ],
+          child: const MaterialApp(home: MainScaffold()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('O aplikaciji'));
+      await tester.pumpAndSettle();
+      expect(find.text('Serbia Open Data'), findsOneWidget);
+      expect(find.text('Sve aplikacije'), findsOneWidget);
+    });
+
     testWidgets('about tab shows about screen', (WidgetTester tester) async {
       await tester.pumpWidget(buildSubject());
       await tester.pump();
@@ -51,7 +70,7 @@ void main() {
       await tester.pump();
 
       // The about screen should show the app name
-      expect(find.text('Saobraćajne Nezgode'), findsOneWidget);
+      expect(find.text('Saobracajke'), findsOneWidget);
     });
   });
 }
@@ -164,4 +183,13 @@ class _SlowRepo implements TrafficRepository {
     String? station,
     String? keyword,
   }) => Completer<List<AccidentModel>>().future;
+}
+
+class _FailingRepo extends _SlowRepo {
+  @override
+  Future<List<String>> getDepartments() async =>
+      throw StateError('unavailable');
+  @override
+  Future<List<int>> getAvailableYears() async =>
+      throw StateError("unavailable");
 }

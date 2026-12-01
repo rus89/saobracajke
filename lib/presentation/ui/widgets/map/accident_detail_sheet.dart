@@ -1,6 +1,7 @@
 // ABOUTME: Bottom sheet showing detailed metadata for a single accident marker.
 // ABOUTME: Displays date, time, station, participants, and optional official description.
 import 'package:flutter/material.dart';
+import 'package:saobracajke/core/formatting/serbian_format.dart';
 import 'package:saobracajke/core/theme/app_spacing.dart';
 import 'package:saobracajke/core/theme/app_theme.dart';
 import 'package:saobracajke/domain/accident_types.dart';
@@ -81,16 +82,8 @@ class AccidentDetailSheet extends StatelessWidget {
                 runSpacing: AppSpacing.md,
                 spacing: AppSpacing.lg,
                 children: [
-                  _MetaField(
-                    label: 'DATUM',
-                    value:
-                        '${accident.date.day}.${accident.date.month}.${accident.date.year}',
-                  ),
-                  _MetaField(
-                    label: 'VREME',
-                    value:
-                        '${accident.date.hour}:${accident.date.minute.toString().padLeft(2, '0')}',
-                  ),
+                  _MetaField(label: 'DATUM', value: formatDate(accident.date)),
+                  _MetaField(label: 'VREME', value: formatTime(accident.date)),
                   _MetaField(label: 'STANICA', value: accident.station),
                   _MetaField(label: 'UČESNICI', value: accident.participants),
                 ],

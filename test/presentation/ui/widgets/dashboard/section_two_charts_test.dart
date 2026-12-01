@@ -25,9 +25,9 @@ void main() {
           child: Scaffold(
             body: SingleChildScrollView(
               child: SectionTwoCharts(
-                monthlyAccidents: const {1: 5, 10: 3},
+                monthlyAccidents: const {1: 1234, 10: 3},
                 typeMonthlyAccidents: const {
-                  'Sa povređenim licima': {1: 5, 10: 3},
+                  'Sa povređenim licima': {1: 1234, 10: 3},
                 },
                 stationAccidents: const {},
                 availableMonths: availableMonths,
@@ -55,6 +55,10 @@ void main() {
       for (final chart in charts) {
         expect(chart.data.minX, 1);
         expect(chart.data.maxX, 12);
+        final line = chart.data.lineBarsData.first;
+        final tooltip = chart.data.lineTouchData.touchTooltipData
+            .getTooltipItems([LineBarSpot(line, 0, line.spots.first)]);
+        expect(tooltip.first!.text, '1.234');
         for (final line in chart.data.lineBarsData) {
           expect(
             line.spots.map((spot) => spot.x),

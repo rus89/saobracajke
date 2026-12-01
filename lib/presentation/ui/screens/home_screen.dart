@@ -4,7 +4,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
+import 'package:saobracajke/core/formatting/serbian_format.dart';
 import 'package:saobracajke/core/theme/app_spacing.dart';
 import 'package:saobracajke/core/theme/app_theme.dart';
 import 'package:saobracajke/presentation/logic/dashboard_provider.dart';
@@ -66,7 +66,7 @@ class HomeScreen extends ConsumerWidget {
       body: SafeArea(
         child: asyncState.when(
           loading: () => Semantics(
-            label: 'Loading dashboard data',
+            label: 'Učitavanje pregleda podataka',
             child: Center(
               child: CircularProgressIndicator(
                 color: theme.colorScheme.primary,
@@ -138,6 +138,17 @@ class HomeScreen extends ConsumerWidget {
                                     .read(dashboardProvider.notifier)
                                     .setDepartment(dept);
                               },
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.lg,
+                            ),
+                            child: Text(
+                              state.datasetInfo == null
+                                  ? 'Izvor: MUP · data.gov.rs · Obuhvat podataka nije dostupan.'
+                                  : 'Izvor: MUP · data.gov.rs\nObuhvat podataka: ${formatDate(state.datasetInfo!.firstDate)} – ${formatDate(state.datasetInfo!.latestDate)}',
+                              style: theme.textTheme.bodySmall,
                             ),
                           ),
                           const SectionHeader(label: 'KLJUČNI POKAZATELJI'),
@@ -217,7 +228,7 @@ const List<String> _monthAbbreviations = [
 String _dashboardSubtitle(DashboardState state, int year) {
   final latestDate = state.datasetInfo?.latestDate;
   if (state.isSelectedYearPartial && latestDate != null) {
-    return 'Saobraćajne nezgode · $year (do ${DateFormat('d.M.').format(latestDate)})';
+    return 'Saobraćajne nezgode · $year (do ${latestDate.day}.${latestDate.month}.)';
   }
   return 'Saobraćajne nezgode · $year';
 }

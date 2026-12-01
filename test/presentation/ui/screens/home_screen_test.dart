@@ -127,6 +127,8 @@ void main() {
 
       expect(find.text('Pregled'), findsOneWidget);
       expect(find.text('Saobraćajne nezgode · 2023'), findsOneWidget);
+      expect(find.text('1.500'), findsOneWidget);
+      expect(find.textContaining('Izvor: MUP · data.gov.rs'), findsOneWidget);
     });
 
     testWidgets('filter dropdowns are present with data state', (
@@ -166,8 +168,8 @@ void main() {
 
       await _waitForSettle(tester);
 
-      // Total accidents: 1500 -> formatted as "1,500"
-      expect(find.text('1,500'), findsOneWidget);
+      // Total accidents: 1500 -> formatted as "1.500"
+      expect(find.text('1.500'), findsOneWidget);
       expect(find.text('UKUPNO NESREĆA'), findsOneWidget);
     });
 
@@ -187,7 +189,7 @@ void main() {
 
       // Delta: 1500 - 1600 = -100
       expect(find.text('-100'), findsOneWidget);
-      expect(find.text('vs prošle godine'), findsOneWidget);
+      expect(find.text('u odnosu na prošlu godinu'), findsOneWidget);
     });
 
     testWidgets(
@@ -210,10 +212,10 @@ void main() {
         expect(find.text('Nezgode sa poginulima'), findsOneWidget);
         expect(find.text('MAT. ŠTETA'), findsOneWidget);
 
-        // Mini-stat counts: injuries=400, fatalities=50, materialDamage=1,050
+        // Mini-stat counts: injuries=400, fatalities=50, materialDamage=1.050
         expect(find.text('400'), findsOneWidget);
         expect(find.text('50'), findsOneWidget);
-        expect(find.text('1,050'), findsOneWidget);
+        expect(find.text('1.050'), findsOneWidget);
 
         // Mini-stat deltas: injuries 400-450=-50, fatalities 50-60=-10,
         // materialDamage 1050-1090=-40
@@ -283,6 +285,8 @@ void main() {
       await _waitForSettle(tester);
 
       expect(find.text('Nesreće po godišnjim dobima'), findsOneWidget);
+      final pie = tester.widget<PieChart>(find.byType(PieChart).first);
+      expect(pie.data.sections.first.title, '26,7%');
     });
 
     testWidgets('displays weekend chart title', (WidgetTester tester) async {
@@ -299,7 +303,7 @@ void main() {
 
       await _waitForSettle(tester);
 
-      expect(find.text('Nesreće: Radni dani vs Vikend'), findsOneWidget);
+      expect(find.text('Nesreće: Radni dani i vikend'), findsOneWidget);
     });
 
     testWidgets('displays time of day chart title', (
@@ -368,7 +372,7 @@ void main() {
       expect(find.text('Vikend'), findsOneWidget);
 
       // Weekend counts rendered as "$count nesreća"
-      expect(find.text('1100 nesreća'), findsOneWidget);
+      expect(find.text('1.100 nesreća'), findsOneWidget);
     });
 
     testWidgets('displays time of day legend items with counts', (
@@ -440,9 +444,13 @@ void main() {
               find.text('Saobraćajne nezgode · 2026 (do 31.10.)'),
               findsOneWidget,
             );
+            expect(
+              find.textContaining('Obuhvat podataka: 1.1.2015. – 31.10.2026.'),
+              findsOneWidget,
+            );
             expect(find.text('KLJUČNI POKAZATELJI'), findsOneWidget);
-            expect(find.text('vs jan–okt 2025'), findsOneWidget);
-            expect(find.text('33,415'), findsOneWidget);
+            expect(find.text('u odnosu na jan–okt 2025'), findsOneWidget);
+            expect(find.text('33.415'), findsOneWidget);
 
             final header = tester.getRect(find.byType(SectionOneHeader));
             expect(header.left, greaterThanOrEqualTo(0));
@@ -455,7 +463,7 @@ void main() {
               'Nezgode sa poginulima',
               'MAT. ŠTETA',
             ];
-            const counts = ['12,345', '567', '20,503'];
+            const counts = ['12.345', '567', '20.503'];
             const icons = [
               Icons.personal_injury,
               Icons.heart_broken,
@@ -594,7 +602,7 @@ void main() {
           find.text('Saobraćajne nezgode · 2026 (do 31.10.)'),
           findsOneWidget,
         );
-        expect(find.text('vs jan–okt 2025'), findsOneWidget);
+        expect(find.text('u odnosu na jan–okt 2025'), findsOneWidget);
         expect(find.text('* Nema podataka: Nov, Dec'), findsNWidgets(2));
       },
     );
@@ -615,7 +623,7 @@ void main() {
       await _waitForSettle(tester);
 
       expect(find.text('Saobraćajne nezgode · 2016'), findsOneWidget);
-      expect(find.text('1,200'), findsOneWidget);
+      expect(find.text('1.200'), findsOneWidget);
       expect(find.byType(DeltaBadge), findsNothing);
       final comparisonSemantics = find.bySemanticsLabel(
         RegExp(r'trend .*last year|u odnosu na prošlu godinu'),

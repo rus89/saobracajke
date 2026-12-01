@@ -1,6 +1,7 @@
 // ABOUTME: Widget tests for the About screen content and layout.
 // ABOUTME: Verifies all required text sections render correctly.
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:saobracajke/domain/models/dataset_info.dart';
@@ -25,7 +26,7 @@ void main() {
         // Deliberately skip pumpAndSettle so _loadVersion has not yet resolved
         // and _packageInfo is still null — the cold-start race the fix targets.
 
-        final feedbackTile = find.text('Prijavite grešku ili predlog');
+        final feedbackTile = find.text('Pošalji povratnu informaciju');
         await tester.tap(feedbackTile);
         await tester.pump();
 
@@ -62,8 +63,41 @@ void main() {
       await tester.pumpWidget(buildSubject());
       await tester.pumpAndSettle();
 
-      expect(find.text('Saobraćajne Nezgode'), findsOneWidget);
+      expect(find.text('Saobracajke'), findsOneWidget);
     });
+
+    testWidgets('shows the shared brand and portfolio action', (tester) async {
+      await tester.pumpWidget(buildSubject());
+      await tester.pumpAndSettle();
+      expect(find.text('Serbia Open Data'), findsOneWidget);
+      expect(find.text('Sve aplikacije'), findsOneWidget);
+    });
+
+    testWidgets(
+      'portfolio action uses the copyable fallback when launch fails',
+      (tester) async {
+        const channel = MethodChannel('plugins.flutter.io/url_launcher');
+        String? openedUrl;
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, (call) async {
+              openedUrl = (call.arguments as Map)['url'] as String?;
+              return false;
+            });
+        addTearDown(
+          () => TestDefaultBinaryMessengerBinding
+              .instance
+              .defaultBinaryMessenger
+              .setMockMethodCallHandler(channel, null),
+        );
+        await tester.pumpWidget(buildSubject());
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Sve aplikacije'));
+        await tester.pumpAndSettle();
+        expect(openedUrl, 'https://rus89.github.io/serbia-open-data-website/');
+        expect(find.text(portfolioUrl), findsOneWidget);
+        expect(find.text('Kopiraj'), findsOneWidget);
+      },
+    );
 
     testWidgets('displays app version', (WidgetTester tester) async {
       await tester.pumpWidget(buildSubject());
@@ -113,8 +147,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Oceni aplikaciju'), findsOneWidget);
-      expect(find.text('Prijavite grešku ili predlog'), findsOneWidget);
-      expect(find.text('Politika Privatnosti'), findsOneWidget);
+      expect(find.text('Pošalji povratnu informaciju'), findsOneWidget);
+      expect(find.text('Politika privatnosti'), findsOneWidget);
     });
 
     testWidgets(
@@ -144,7 +178,7 @@ void main() {
           (widget) =>
               widget is Semantics &&
               widget.properties.button == true &&
-              widget.properties.label == 'Prijavite grešku ili predlog autoru',
+              widget.properties.label == 'Pošalji povratnu informaciju autoru',
         );
         expect(semanticsFinder, findsOneWidget);
       },
@@ -228,7 +262,7 @@ void main() {
         expect(uri.path, 'serbiaopendataapps@gmail.com');
         expect(
           uri.queryParameters['subject'],
-          'Saobraćajne Nezgode — povratna informacija',
+          'Saobracajke — povratna informacija',
         );
         expect(
           uri.queryParameters['body'],
@@ -249,8 +283,8 @@ void main() {
 
       final raw = buildFeedbackUri(info).toString();
 
-      expect(raw, contains('Nezgode%20'));
-      expect(raw, isNot(contains('Nezgode+')));
+      expect(raw, contains('Saobracajke%20'));
+      expect(raw, isNot(contains('Saobracajke+')));
     });
   });
 

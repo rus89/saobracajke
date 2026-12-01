@@ -222,3 +222,19 @@ AAB built by Milan at 12:32 and submitted for review the same day.
 - Android integration tests poll for the expected UI during database and
   tile work. Screenshot capture pumps frames while tiles load and waits for
   a tappable pin before opening the detail sheet.
+
+
+### 2026-12-01 — Shared portfolio presentation and checks
+
+- About and splash use the Android product name Saobracajke. About pairs it
+  with Serbia Open Data and opens the portfolio through the existing external
+  launcher and copyable fallback. Feedback and privacy retain their destinations.
+  The database bootstrap error screen also opens About without database access.
+- Serbian Latin grouped numbers and decimal percentages cover KPI cards, deltas,
+  charts (including touch tooltips), map counts, and offline list totals. Dates
+  include the final year dot and time uses zero-padded 24-hour hours.
+- Overview separates MUP/data.gov.rs provenance and full dataset date coverage
+  from the selected-year statistics and partial-year comparison.
+- CI follows Udahni's separate analyze/test matrix on pull requests and main
+  pushes, using Flutter 3.41.3 and the normal sqlite3 native build hook. No
+  additional harness skills, dependencies, or hooks are needed for this scope.

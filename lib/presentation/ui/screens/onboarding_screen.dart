@@ -35,18 +35,18 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   static const _cards = [
     (
       Icons.directions_car_outlined,
-      'Dobrodošli u Saobracajke',
-      'Istražite podatke o saobraćajnim nezgodama u Srbiji. Pregled i lista rade i bez interneta.',
+      'Dobrodošli',
+      'Istražite saobraćajne nezgode u Srbiji.',
     ),
     (
       Icons.dashboard_outlined,
       'Pregled i poređenje',
-      'Izaberite godinu i policijsku upravu za statistiku. Procenti porede isti period prethodne godine kada su podaci dostupni. Delimična godina je posebno označena.',
+      'Izaberite godinu i policijsku upravu za statistiku. Procenti porede isti period prethodne godine kada su podaci dostupni. Delimična godina je posebno označena. Pregled radi i bez interneta.',
     ),
     (
       Icons.map_outlined,
       'Mapa i lista nezgoda',
-      'Brojevi na mapi predstavljaju grupe nezgoda. Približite mapu za pojedinačne lokacije i dodirnite oznaku za detalje. Lista prikazuje i nezgode bez koordinata. Podloga mape zahteva internet.',
+      'Brojevi na mapi predstavljaju grupe nezgoda. Približite mapu za pojedinačne lokacije i dodirnite oznaku za detalje. Lista radi i bez interneta i prikazuje nezgode bez koordinata. Podloga mape zahteva internet.',
     ),
     (
       Icons.info_outline,
@@ -81,92 +81,160 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Kratak vodič')),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: PageView.builder(
-                controller: _controller,
-                itemCount: _cards.length,
-                onPageChanged: (page) => setState(() => _page = page),
-                itemBuilder: (context, index) {
-                  final (icon, title, body) = _cards[index];
-                  return Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 560),
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.all(24),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              icon,
-                              size: 72,
-                              color: theme.colorScheme.primary,
+    final appTheme = Theme.of(context);
+    final theme = ThemeData(
+      useMaterial3: true,
+      colorScheme: appTheme.colorScheme,
+      scaffoldBackgroundColor: appTheme.scaffoldBackgroundColor,
+    );
+    final isLast = _page == _cards.length - 1;
+    return Theme(
+      data: theme,
+      child: Scaffold(
+        body: SafeArea(
+          child: Column(
+            children: [
+              Expanded(
+                child: PageView.builder(
+                  controller: _controller,
+                  itemCount: _cards.length,
+                  onPageChanged: (page) => setState(() => _page = page),
+                  itemBuilder: (context, index) {
+                    final (icon, title, body) = _cards[index];
+                    return LayoutBuilder(
+                      builder: (context, constraints) => SingleChildScrollView(
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minHeight: constraints.maxHeight,
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 32,
+                              vertical: 24,
                             ),
-                            const SizedBox(height: 24),
-                            Text(
-                              title,
-                              style: theme.textTheme.headlineMedium,
-                              textAlign: TextAlign.center,
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  icon,
+                                  size: 80,
+                                  color: theme.colorScheme.primary,
+                                ),
+                                const SizedBox(height: 32),
+                                Text(
+                                  title,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .headlineMedium
+                                      ?.copyWith(fontWeight: FontWeight.bold),
+                                  textAlign: TextAlign.center,
+                                ),
+                                const SizedBox(height: 16),
+                                Text(
+                                  body,
+                                  style: Theme.of(context).textTheme.bodyLarge,
+                                  textAlign: TextAlign.center,
+                                ),
+                              ],
                             ),
-                            const SizedBox(height: 16),
-                            Text(
-                              body,
-                              style: theme.textTheme.bodyLarge,
-                              textAlign: TextAlign.center,
-                            ),
-                          ],
+                          ),
                         ),
                       ),
-                    ),
-                  );
-                },
+                    );
+                  },
+                ),
               ),
-            ),
-            if (_error != null)
-              Padding(padding: const EdgeInsets.all(8), child: Text(_error!)),
-            Text('Korak ${_page + 1} od ${_cards.length}'),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 12,
-                runSpacing: 8,
-                children: [
-                  TextButton(
-                    onPressed: _saving ? null : _complete,
-                    child: const Text('Preskoči'),
-                  ),
-                  if (_page > 0)
-                    TextButton(
+              if (_error != null)
+                Padding(padding: const EdgeInsets.all(8), child: Text(_error!)),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 16,
+                ),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final skip = TextButton(
+                      onPressed: _saving ? null : _complete,
+                      child: const Text('Preskoči'),
+                    );
+                    final next = FilledButton(
                       onPressed: _saving
                           ? null
-                          : () => _controller.previousPage(
-                              duration: const Duration(milliseconds: 200),
+                          : isLast
+                          ? _complete
+                          : () => _controller.nextPage(
+                              duration: const Duration(milliseconds: 300),
                               curve: Curves.easeInOut,
                             ),
-                      child: const Text('Nazad'),
-                    ),
-                  FilledButton(
-                    onPressed: _saving
-                        ? null
-                        : _page == _cards.length - 1
-                        ? _complete
-                        : () => _controller.nextPage(
-                            duration: const Duration(milliseconds: 200),
-                            curve: Curves.easeInOut,
+                      child: Text(isLast ? 'Počni' : 'Dalje'),
+                    );
+                    final indicator = _PageIndicator(
+                      count: _cards.length,
+                      current: _page,
+                    );
+                    if (constraints.maxWidth <
+                        260 * MediaQuery.textScalerOf(context).scale(1)) {
+                      return Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          indicator,
+                          const SizedBox(height: 8),
+                          Wrap(
+                            alignment: WrapAlignment.center,
+                            spacing: 12,
+                            runSpacing: 8,
+                            children: [skip, next],
                           ),
-                    child: Text(_page == _cards.length - 1 ? 'Počni' : 'Dalje'),
-                  ),
-                ],
+                        ],
+                      );
+                    }
+                    return Row(
+                      children: [
+                        skip,
+                        const Spacer(),
+                        indicator,
+                        const Spacer(),
+                        next,
+                      ],
+                    );
+                  },
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
+      ),
+    );
+  }
+}
+
+class _PageIndicator extends StatelessWidget {
+  const _PageIndicator({required this.count, required this.current});
+
+  final int count;
+  final int current;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Semantics(
+      label: 'Korak ${current + 1} od $count',
+      liveRegion: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: List.generate(count, (index) {
+          final active = index == current;
+          return AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            margin: const EdgeInsets.symmetric(horizontal: 4),
+            width: active ? 16 : 8,
+            height: 8,
+            decoration: BoxDecoration(
+              color: active ? colors.primary : colors.onSurfaceVariant,
+              borderRadius: BorderRadius.circular(4),
+            ),
+          );
+        }),
       ),
     );
   }

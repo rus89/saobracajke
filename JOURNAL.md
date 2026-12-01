@@ -316,3 +316,17 @@ AAB built by Milan at 12:32 and submitted for review the same day.
   edge, and launching the real guide without replacing tab/filter/map state.
 - Existing Flutter checks and harness remain sufficient for this focused
   presentation change; no dependency, hook, or reference bundle added.
+
+### 2026-12-01 — Introduction presentation parity
+
+- The four traffic introduction cards use the Alergeni layout: 80px icons,
+  32px title spacing, default Material typography and pill buttons, and a
+  Skip/dots/Next footer. The existing dark background and emerald palette stay.
+- Dots announce the current step to screen readers. Cards scroll and the
+  controls wrap on narrow screens with enlarged text, including 320×230 at 2×.
+- Replay starts from the first card, restores tips, and completes on Pregled
+  while keeping the existing shell, map controller, and filter preferences.
+  Android back dismisses replay to About without completing it.
+- Regression checks cover visual metrics, forward/back swiping, persisted skip
+  and finish, both replay completion paths, and platform back. Existing Flutter
+  tools and harness suffice; no dependency, hook, or reference bundle added.

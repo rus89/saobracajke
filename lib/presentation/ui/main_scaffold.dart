@@ -26,8 +26,12 @@ class _MainScaffoldState extends ConsumerState<MainScaffold> {
       if (!mounted) return;
       await Navigator.of(context).push<void>(
         MaterialPageRoute(
-          builder: (context) =>
-              OnboardingScreen(onComplete: () => Navigator.pop(context)),
+          builder: (context) => OnboardingScreen(
+            onComplete: () {
+              setState(() => _currentIndex = 0);
+              Navigator.pop(context);
+            },
+          ),
         ),
       );
     } catch (_) {

@@ -28,7 +28,7 @@ void main() {
     await prefs.remove('dismissed_guidance');
     await prefs.setInt('dashboard_selected_year', 2025);
     app.main();
-    await _waitFor(tester, find.text('Dobrodošli u Saobracajke'));
+    await _waitFor(tester, find.text('Dobrodošli'));
     expect(find.byType(NavigationBar), findsNothing);
     await tester.tap(find.text('Preskoči'));
     await _waitFor(tester, find.byType(NavigationBar));
@@ -39,18 +39,23 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     app.main();
     await _waitFor(tester, find.byType(NavigationBar));
-    expect(find.text('Dobrodošli u Saobracajke'), findsNothing);
+    expect(find.text('Dobrodošli'), findsNothing);
     await tester.tap(find.text('O aplikaciji'));
     await _waitFor(tester, find.text('Ponovi uvod'));
     await tester.ensureVisible(find.text('Ponovi uvod'));
     await tester.tap(find.text('Ponovi uvod'));
-    await _waitFor(tester, find.text('Dobrodošli u Saobracajke'));
+    await _waitFor(tester, find.text('Dobrodošli'));
     for (var i = 0; i < 3; i++) {
       await tester.tap(find.text('Dalje'));
+      await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
     }
     await tester.tap(find.text('Počni'));
     await _waitFor(tester, find.byType(NavigationBar));
+    expect(
+      tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+      0,
+    );
     expect(prefs.getBool('onboarding_complete'), true);
     expect(prefs.getInt('dashboard_selected_year'), 2025);
     expect(prefs.getStringList('dismissed_guidance'), isNull);

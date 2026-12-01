@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:saobracajke/core/di/repository_providers.dart';
+import 'package:saobracajke/core/theme/app_theme.dart';
 import 'package:saobracajke/presentation/logic/onboarding_provider.dart';
 import 'package:saobracajke/presentation/ui/screens/onboarding_screen.dart';
 import 'package:saobracajke/presentation/ui/widgets/screen_guidance.dart';
@@ -76,6 +77,37 @@ void main() {
       expect(find.text('Godina i policijska uprava'), findsOneWidget);
     },
   );
+
+  for (final topic in GuidanceTopic.values) {
+    testWidgets(
+      '${topic.name} help remains closable on a short enlarged viewport',
+      (tester) async {
+        tester.view.physicalSize = const Size(320, 230);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.dark,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: const TextScaler.linear(2)),
+              child: child!,
+            ),
+            home: Scaffold(body: GuidanceButton(topic: topic)),
+          ),
+        );
+        await tester.tap(find.byTooltip(topic.helpLabel));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.text('Zatvori').hitTestable(), findsOneWidget);
+        await tester.tap(find.text('Zatvori'));
+        await tester.pumpAndSettle();
+        expect(find.byType(AlertDialog), findsNothing);
+      },
+    );
+  }
 
   test('rapid dismissals preserve both topics', () async {
     final container = ProviderContainer(

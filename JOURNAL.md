@@ -281,3 +281,10 @@ AAB built by Milan at 12:32 and submitted for review the same day.
 - The existing Riverpod/preferences stack is sufficient; no package, hook, or
   additional harness bundle is needed. Local Flutter analysis is clean and
   the full unit/widget suite passes. Device integration is reviewed separately.
+
+### 2026-12-01 — Help on short screens
+
+- At 320×230 logical pixels with 2× text, both help dialogs overflowed because
+  their titles stayed outside the scrolling content. AlertDialog now scrolls
+  title and content together while keeping Close reachable. Regressions open
+  and close each actual dark-theme topic at those dimensions.

@@ -36,8 +36,9 @@ class GuidanceButton extends StatelessWidget {
     onPressed: () => showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
+        scrollable: true,
         title: Text(topic.title),
-        content: SingleChildScrollView(child: Text(topic.body)),
+        content: Text(topic.body),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),

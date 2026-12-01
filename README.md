@@ -2,7 +2,7 @@
 
 Explore traffic accident records across Serbia in a Serbian-language Android app. Saobraćajke helps residents and anyone interested in road safety compare local patterns through charts and a map.
 
-[Get the app on Google Play](https://play.google.com/store/apps/details?id=com.serbiaOpenData.saobracajke)
+[Get the app on Google Play](https://play.google.com/store/apps/details?id=com.serbiaOpenData.saobracajke) · [App page](https://rus89.github.io/serbia-open-data-website/#saobracajke)
 
 **Which months had the most recorded accidents in the Belgrade police department in 2025?** Select the year and department on the dashboard, then read the monthly chart.
 
@@ -14,14 +14,14 @@ Explore traffic accident records across Serbia in a Serbian-language Android app
 
 ## Source and coverage
 
-The app bundles traffic accident open data published by Serbia's Ministry of the Interior (MUP) on [data.gov.rs](https://data.gov.rs/sr/datasets/podatsi-o-saobratshajnim-nezgodama-po-politsijskim-upravama-i-opshtinama/). The database in this checkout was built on **30 November 2026** and covers **1 January 2015 to 31 October 2026**, with **378,795 records**. The Google Play release may contain an earlier bundle. Check the app's About screen for its coverage.
+The app bundles traffic accident open data published by Serbia's Ministry of the Interior (MUP) on [data.gov.rs](https://data.gov.rs/sr/datasets/podatsi-o-saobratshajnim-nezgodama-po-politsijskim-upravama-i-opshtinama/). The bundled records go back to 2015. Open About to see the date range in your version. The [source manifest](scripts/data/sources.json) records the coverage of the bundle in this checkout.
 
-Records are stored locally in a read-only SQLite database. New data arrives through app updates rather than a live feed. Map tiles use OpenStreetMap and require a connection.
+Records are stored locally in a read-only SQLite database. Updates deliver new records with each refreshed bundle. Map tiles use OpenStreetMap and require a connection.
 
 Keep these limits in mind when interpreting the charts and map.
 
-- 2015 and 2026 have partial coverage. The dashboard defaults to the last complete year and compares a partial latest year with the same period of the previous year.
-- Some accident IDs appear in multiple source rows. Totals count records, and severity counts describe accidents involving injuries or deaths, not numbers of people injured or killed.
+- The source has partial coverage for 2015, and the latest year may also be incomplete. The dashboard defaults to the last complete year and compares a partial latest year with the same period of the previous year.
+- Some accident IDs appear in multiple source rows. Totals count records. Severity counts describe accidents involving injuries or deaths. One accident can involve several people.
 - Missing or imprecise source coordinates limit what the map can show. Clusters summarize records at wider zoom levels, with individual pins available when zoomed in.
 
 The [data refresh guide](docs/data-update.md) documents the source manifest, coordinate repairs, verification checks, and refresh procedure.

@@ -34,10 +34,12 @@ bool isExternalHttpUrl(String url) {
 }
 
 @visibleForTesting
-Uri buildFeedbackUri(PackageInfo info) {
+Uri buildFeedbackUri(PackageInfo? info) {
   final subject = Uri.encodeComponent('Saobracajke — povratna informacija');
   final body = Uri.encodeComponent(
-    'Verzija aplikacije: v${info.version}+${info.buildNumber}\n\n',
+    info == null
+        ? ''
+        : 'Verzija aplikacije: v${info.version}+${info.buildNumber}\n\n',
   );
   return Uri.parse('mailto:$_feedbackEmail?subject=$subject&body=$body');
 }
@@ -78,12 +80,16 @@ class _AboutScreenState extends State<AboutScreen> {
   }
 
   Future<void> _loadVersion() async {
-    final info = await PackageInfo.fromPlatform();
-    if (!mounted) return;
-    setState(() {
-      _packageInfo = info;
-      _versionLabel = 'v${info.version}+${info.buildNumber}';
-    });
+    try {
+      final info = await PackageInfo.fromPlatform();
+      if (!mounted) return;
+      setState(() {
+        _packageInfo = info;
+        _versionLabel = 'v${info.version}+${info.buildNumber}';
+      });
+    } on Exception catch (_) {
+      // Version metadata is optional for information and support actions.
+    }
   }
 
   Future<void> _openExternalUrl(BuildContext context, String url) async {
@@ -108,15 +114,8 @@ class _AboutScreenState extends State<AboutScreen> {
   }
 
   Future<void> _openFeedback(BuildContext context) async {
-    final info = _packageInfo;
-    if (info == null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(buildCopyableSnackBar(_feedbackEmail));
-      return;
-    }
     try {
-      final ok = await launchUrl(buildFeedbackUri(info));
+      final ok = await launchUrl(buildFeedbackUri(_packageInfo));
       if (!ok && context.mounted) {
         ScaffoldMessenger.of(
           context,

@@ -65,6 +65,8 @@ void main() {
 
       expect(find.text('Pokušaj ponovo'), findsOneWidget);
       expect(find.byIcon(Icons.error_outline), findsOneWidget);
+      expect(find.text('Podatke nije moguće učitati.'), findsOneWidget);
+      expect(find.textContaining('Database unavailable'), findsNothing);
     });
 
     testWidgets('retry button triggers reload after error', (

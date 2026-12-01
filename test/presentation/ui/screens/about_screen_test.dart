@@ -11,11 +11,10 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   // Declared before the mocked-PackageInfo group so PackageInfo.fromPlatform
-  // hasn't been populated yet — this exercises the genuine cold-start path
-  // where _packageInfo is still null when the user taps the feedback tile.
+  // hasn't been populated yet — feedback should remain available during loading.
   group('AboutScreen cold start', () {
     testWidgets(
-      'feedback tile shows copyable email SnackBar when PackageInfo is null',
+      'feedback tile falls back to a copyable email when no mail app opens',
       (WidgetTester tester) async {
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
@@ -26,9 +25,14 @@ void main() {
         // Deliberately skip pumpAndSettle so _loadVersion has not yet resolved
         // and _packageInfo is still null — the cold-start race the fix targets.
 
+        const channel = MethodChannel('plugins.flutter.io/url_launcher');
+        final messenger =
+            TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+        messenger.setMockMethodCallHandler(channel, (_) async => false);
+        addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
         final feedbackTile = find.text('Pošalji povratnu informaciju');
         await tester.tap(feedbackTile);
-        await tester.pump();
+        await tester.pumpAndSettle();
 
         expect(tester.takeException(), isNull);
         expect(find.byType(SnackBar), findsOneWidget);

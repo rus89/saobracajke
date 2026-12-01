@@ -78,7 +78,7 @@ class HomeScreen extends ConsumerWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 MaterialBanner(
-                  content: Text(error.toString()),
+                  content: const Text('Podatke nije moguće učitati.'),
                   backgroundColor: theme.colorScheme.errorContainer,
                   leading: Icon(
                     Icons.error_outline,

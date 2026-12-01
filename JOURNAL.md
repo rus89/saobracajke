@@ -238,3 +238,12 @@ AAB built by Milan at 12:32 and submitted for review the same day.
 - CI follows Udahni's separate analyze/test matrix on pull requests and main
   pushes, using Flutter 3.41.3 and the normal sqlite3 native build hook. No
   additional harness skills, dependencies, or hooks are needed for this scope.
+
+
+### 2026-12-01 — Support without package metadata
+
+- PackageInfo failure leaves About usable. Feedback always composes a mail with
+  the product subject, adds version information only when available, and retains
+  its copyable email fallback when launching mail fails.
+- Dashboard failures display a Serbian retry message rather than the underlying
+  exception text. Focused regressions cover both failure paths.

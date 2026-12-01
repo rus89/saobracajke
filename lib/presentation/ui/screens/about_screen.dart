@@ -233,11 +233,14 @@ class _AboutScreenState extends State<AboutScreen> {
                 onTap: () => _openExternalUrl(context, privacyPolicyUrl),
               ),
               if (widget.onReplayGuide != null) ...[
-                const SizedBox(height: AppSpacing.xxl),
-                TextButton.icon(
-                  onPressed: widget.onReplayGuide,
-                  icon: const Icon(Icons.help_outline),
-                  label: const Text('Ponovo prikaži uvod i savete'),
+                const SizedBox(height: AppSpacing.md),
+                _ActionCard(
+                  theme: theme,
+                  icon: Icons.replay,
+                  title: 'Ponovi uvod',
+                  subtitle: 'Kratak vodič kroz aplikaciju',
+                  semanticsLabel: 'Ponovi uvod: Kratak vodič kroz aplikaciju',
+                  onTap: widget.onReplayGuide!,
                 ),
               ],
             ],

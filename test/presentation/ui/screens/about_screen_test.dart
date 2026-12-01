@@ -139,7 +139,7 @@ void main() {
               lessThan(tester.getTopLeft(independence).dy),
             );
           }
-          await tester.ensureVisible(find.text('Ponovo prikaži uvod i savete'));
+          await tester.ensureVisible(find.text('Ponovi uvod'));
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
         },
@@ -159,7 +159,7 @@ void main() {
         'Oceni aplikaciju',
         'Pošalji povratnu informaciju',
         'Politika privatnosti',
-        'Ponovo prikaži uvod i savete',
+        'Ponovi uvod',
       ];
       final positions = labels
           .map((label) => tester.getTopLeft(find.text(label).first).dy)
@@ -167,6 +167,59 @@ void main() {
       for (var i = 1; i < positions.length; i++) {
         expect(positions[i], greaterThan(positions[i - 1]));
       }
+    });
+
+    testWidgets('replay is the final full-width action card below privacy', (
+      tester,
+    ) async {
+      var replayed = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.dark,
+          home: AboutScreen(onReplayGuide: () => replayed = true),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final replay = find.text('Ponovi uvod');
+      await tester.ensureVisible(replay);
+      await tester.pumpAndSettle();
+      final replayCard = find
+          .ancestor(of: replay, matching: find.byType(InkWell))
+          .first;
+      final privacyCard = find
+          .ancestor(
+            of: find.text('Politika privatnosti'),
+            matching: find.byType(InkWell),
+          )
+          .first;
+      expect(find.text('Kratak vodič kroz aplikaciju'), findsOneWidget);
+      expect(
+        find.descendant(of: replayCard, matching: find.byIcon(Icons.replay)),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: replayCard,
+          matching: find.byIcon(Icons.chevron_right),
+        ),
+        findsOneWidget,
+      );
+      final replayRect = tester.getRect(replayCard);
+      final privacyRect = tester.getRect(privacyCard);
+      expect(replayRect.left, privacyRect.left);
+      expect(replayRect.width, privacyRect.width);
+      expect(replayRect.top - privacyRect.bottom, 12);
+      final content =
+          tester
+                  .widget<SingleChildScrollView>(
+                    find.byType(SingleChildScrollView),
+                  )
+                  .child!
+              as Column;
+      expect(tester.getRect(find.byWidget(content.children.last)), replayRect);
+      await tester.tapAt(replayRect.bottomRight - const Offset(8, 8));
+      await tester.pump();
+      expect(replayed, isTrue);
     });
 
     testWidgets('portfolio exposes an actionable screen reader button', (

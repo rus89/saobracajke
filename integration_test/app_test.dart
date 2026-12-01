@@ -41,9 +41,9 @@ void main() {
     await _waitFor(tester, find.byType(NavigationBar));
     expect(find.text('Dobrodošli u Saobracajke'), findsNothing);
     await tester.tap(find.text('O aplikaciji'));
-    await _waitFor(tester, find.text('Ponovo prikaži uvod i savete'));
-    await tester.ensureVisible(find.text('Ponovo prikaži uvod i savete'));
-    await tester.tap(find.text('Ponovo prikaži uvod i savete'));
+    await _waitFor(tester, find.text('Ponovi uvod'));
+    await tester.ensureVisible(find.text('Ponovi uvod'));
+    await tester.tap(find.text('Ponovi uvod'));
     await _waitFor(tester, find.text('Dobrodošli u Saobracajke'));
     for (var i = 0; i < 3; i++) {
       await tester.tap(find.text('Dalje'));
@@ -153,7 +153,7 @@ void main() {
 
       // AboutScreen AppBar title and key static content are present.
       expect(find.text('O aplikaciji'), findsAtLeastNWidgets(1));
-      expect(find.text('Napomena'), findsOneWidget);
+      expect(find.text('Napomena o nezavisnosti'), findsOneWidget);
       expect(find.text('Pošalji povratnu informaciju'), findsOneWidget);
     });
 

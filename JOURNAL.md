@@ -306,3 +306,13 @@ AAB built by Milan at 12:32 and submitted for review the same day.
   labels are excluded. The portfolio regression checks the rendered semantics
   node. Version display uses “Verzija” and retains the build number; the mail
   body preserves its existing version format. Source copy names MUP.
+
+### 2026-12-01 — About guide action card
+
+- Guide replay uses the same full-width action card as the external actions,
+  immediately after privacy with the 12px spacing token. The title is Ponovi
+  uvod, with its guide subtitle, replay icon, and right chevron.
+- Regressions verify final position, privacy alignment/gap, tapping the card
+  edge, and launching the real guide without replacing tab/filter/map state.
+- Existing Flutter checks and harness remain sufficient for this focused
+  presentation change; no dependency, hook, or reference bundle added.

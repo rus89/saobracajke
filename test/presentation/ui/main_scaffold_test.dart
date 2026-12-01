@@ -46,7 +46,7 @@ void main() {
         final controller = MapScreen.testMapController;
         await tester.tap(find.text('O aplikaciji'));
         await tester.pump(const Duration(milliseconds: 400));
-        final replay = find.text('Ponovo prikaži uvod i savete');
+        final replay = find.text('Ponovi uvod');
         await tester.ensureVisible(replay);
         await tester.tap(replay);
         await tester.pump(const Duration(milliseconds: 400));

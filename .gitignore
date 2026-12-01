@@ -11,6 +11,26 @@
 !/.claude/hooks/session_start.sh
 !/.claude/hooks/after-dart-edit.js
 
+# Keep only the sources referenced by .agents/skills in version control.
+!/.claude/agents/
+/.claude/agents/*
+!/.claude/agents/accessibility-reviewer.md
+!/.claude/agents/performance-analyzer.md
+!/.claude/skills/
+/.claude/skills/*
+!/.claude/skills/gen-test/
+/.claude/skills/gen-test/**
+!/.claude/skills/gen-test/SKILL.md
+!/.claude/skills/new-screen/
+/.claude/skills/new-screen/**
+!/.claude/skills/new-screen/SKILL.md
+!/.claude/skills/release/
+/.claude/skills/release/**
+!/.claude/skills/release/SKILL.md
+!/.claude/skills/review/
+/.claude/skills/review/**
+!/.claude/skills/review/SKILL.md
+
 # Miscellaneous
 *.class
 *.log

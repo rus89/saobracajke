@@ -40,20 +40,27 @@ class _MainScaffoldState extends ConsumerState<MainScaffold> {
       ),
       bottomNavigationBar: Semantics(
         label: 'Glavna navigacija. Izabrana kartica ${_currentIndex + 1} od 3.',
-        child: BottomNavigationBar(
-          currentIndex: _currentIndex,
-          onTap: (index) => setState(() => _currentIndex = index),
-          items: const [
-            BottomNavigationBarItem(
+        child: NavigationBar(
+          selectedIndex: _currentIndex,
+          onDestinationSelected: (index) =>
+              setState(() => _currentIndex = index),
+          destinations: const [
+            NavigationDestination(
               icon: Icon(Icons.dashboard_outlined),
+              selectedIcon: Icon(Icons.dashboard),
+              tooltip: 'Pregled',
               label: 'Pregled',
             ),
-            BottomNavigationBarItem(
+            NavigationDestination(
               icon: Icon(Icons.map_outlined),
+              selectedIcon: Icon(Icons.map),
+              tooltip: 'Mapa',
               label: 'Mapa',
             ),
-            BottomNavigationBarItem(
+            NavigationDestination(
               icon: Icon(Icons.info_outline),
+              selectedIcon: Icon(Icons.info),
+              tooltip: 'O aplikaciji',
               label: 'O aplikaciji',
             ),
           ],

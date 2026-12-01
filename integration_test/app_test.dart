@@ -35,7 +35,7 @@ void main() {
           expect(progressFinder, findsAtLeastNWidgets(1));
         }
 
-        await _waitFor(tester, find.byType(BottomNavigationBar));
+        await _waitFor(tester, find.byType(NavigationBar));
       },
     );
 
@@ -43,7 +43,7 @@ void main() {
       tester,
     ) async {
       app.main();
-      await _waitFor(tester, find.byType(BottomNavigationBar));
+      await _waitFor(tester, find.byType(NavigationBar));
 
       // No retry button from the splash error screen.
       expect(find.text('Pokušaj ponovo'), findsNothing);
@@ -92,7 +92,7 @@ void main() {
       tester,
     ) async {
       app.main();
-      await _waitFor(tester, find.byType(BottomNavigationBar));
+      await _waitFor(tester, find.byType(NavigationBar));
 
       // Tap the Map tab (label 'Mapa').
       await tester.tap(find.text('Mapa'));
@@ -103,7 +103,7 @@ void main() {
       tester,
     ) async {
       app.main();
-      await _waitFor(tester, find.byType(BottomNavigationBar));
+      await _waitFor(tester, find.byType(NavigationBar));
 
       // Tap the About tab (label 'O aplikaciji').
       await tester.tap(find.text('O aplikaciji'));
@@ -112,7 +112,7 @@ void main() {
       // AboutScreen AppBar title and key static content are present.
       expect(find.text('O aplikaciji'), findsAtLeastNWidgets(1));
       expect(find.text('Napomena'), findsOneWidget);
-      expect(find.text('Prijavite grešku ili predlog'), findsOneWidget);
+      expect(find.text('Pošalji povratnu informaciju'), findsOneWidget);
     });
 
     testWidgets(
@@ -192,7 +192,7 @@ void main() {
         await prefs.remove(departmentKey);
 
         app.main();
-        await _waitFor(tester, find.byType(BottomNavigationBar));
+        await _waitFor(tester, find.byType(NavigationBar));
         await tester.tap(find.text('Mapa'));
         await _waitFor(
           tester,
@@ -261,7 +261,7 @@ void main() {
     await prefs.setString(departmentKey, 'BEOGRAD');
 
     app.main();
-    await _waitFor(tester, find.byType(BottomNavigationBar));
+    await _waitFor(tester, find.byType(NavigationBar));
     await tester.tap(find.text('Mapa'));
     await _waitFor(tester, find.text('BEOGRAD'));
     await tester.tap(find.byTooltip('Prikaži listu nezgoda'));
@@ -286,7 +286,7 @@ void main() {
 
     final row = find
         .bySemanticsLabel(
-          RegExp(r'^Materijalna šteta, \d+\.1\.2025, .*BEOGRAD, BARAJEVO$'),
+          RegExp(r'^Materijalna šteta, \d+\.1\.2025\., .*BEOGRAD, BARAJEVO$'),
         )
         .hitTestable();
     await _waitFor(tester, row);

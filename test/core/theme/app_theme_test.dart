@@ -98,9 +98,38 @@ void main() {
 
     test('bottom navigation uses surface background', () {
       expect(
-        AppTheme.dark.bottomNavigationBarTheme.backgroundColor,
+        AppTheme.dark.navigationBarTheme.backgroundColor,
         AppTheme.surface,
       );
+    });
+
+    test('Material navigation keeps dark selected and unselected contrast', () {
+      final theme = AppTheme.dark.navigationBarTheme;
+      final selected = theme.iconTheme!.resolve({WidgetState.selected})!.color!;
+      final unselected = theme.iconTheme!.resolve({})!.color!;
+      final indicator = Color.alphaBlend(
+        theme.indicatorColor!,
+        AppTheme.surface,
+      );
+      double contrast(Color a, Color b) {
+        final values = [a.computeLuminance(), b.computeLuminance()]..sort();
+        return (values.last + 0.05) / (values.first + 0.05);
+      }
+
+      expect(selected, AppTheme.primary);
+      expect(unselected, AppTheme.textSecondary);
+      expect(contrast(selected, indicator), greaterThanOrEqualTo(3));
+      expect(contrast(unselected, AppTheme.surface), greaterThanOrEqualTo(3));
+      for (final states in [
+        {WidgetState.selected},
+        <WidgetState>{},
+      ]) {
+        final label = theme.labelTextStyle!.resolve(states)!;
+        expect(
+          contrast(label.color!, AppTheme.surface),
+          greaterThanOrEqualTo(4.5),
+        );
+      }
     });
 
     test('bottom sheet uses surfaceElevated background', () {

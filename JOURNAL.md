@@ -247,3 +247,14 @@ AAB built by Milan at 12:32 and submitted for review the same day.
   its copyable email fallback when launching mail fails.
 - Dashboard failures display a Serbian retry message rather than the underlying
   exception text. Focused regressions cover both failure paths.
+
+
+### 2026-12-01 — Material navigation parity
+
+- MainScaffold uses Material 3 NavigationBar/NavigationDestination, retaining
+  the existing IndexedStack and map/filter state. Labels and Serbian semantics
+  remain the same; selected icons and indicator use the dark emerald palette.
+- Tests check destination switching preserves the map controller and stack,
+  and selected/unselected icon and label contrast. Integration navigation
+  finders, feedback label, and final-dot date matching follow the current UI.
+  Screenshot capture navigates by icons and needs no type-finder change.

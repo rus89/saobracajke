@@ -37,7 +37,7 @@ lib/
       widgets/   # Reusable UI components; dashboard/ subdirectory for chart widgets
 ```
 
-State management: flutter_riverpod. Entry point: `lib/main.dart` (SplashScreen bootstraps DB, then pushes `presentation/ui/main_scaffold.dart` — a BottomNavigationBar + IndexedStack shell with three tabs: Pregled / Mapa / O Aplikaciji).
+State management: flutter_riverpod. Entry point: `lib/main.dart` (SplashScreen bootstraps DB, then pushes `presentation/ui/main_scaffold.dart` — a NavigationBar + IndexedStack shell with three tabs: Pregled / Mapa / O Aplikaciji).
 
 Key dependencies: `flutter_map` (map rendering), `fl_chart` (dashboard charts), `sqflite` (local DB).
 

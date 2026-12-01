@@ -6,11 +6,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:saobracajke/core/di/repository_providers.dart';
+import 'package:saobracajke/core/theme/app_theme.dart';
 import 'package:saobracajke/domain/models/accident_map_cluster.dart';
 import 'package:saobracajke/domain/models/accident_model.dart';
 import 'package:saobracajke/domain/models/dataset_info.dart';
 import 'package:saobracajke/domain/repositories/traffic_repository.dart';
 import 'package:saobracajke/presentation/ui/main_scaffold.dart';
+import 'package:saobracajke/presentation/ui/screens/map_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 late SharedPreferences _prefs;
@@ -28,7 +30,7 @@ void main() {
           repositoryProvider.overrideWithValue(_SlowRepo()),
           sharedPreferencesProvider.overrideWithValue(_prefs),
         ],
-        child: const MaterialApp(home: MainScaffold()),
+        child: MaterialApp(theme: AppTheme.dark, home: const MainScaffold()),
       );
     }
 
@@ -40,7 +42,59 @@ void main() {
 
       expect(find.text('Pregled'), findsAtLeastNWidgets(1));
       expect(find.text('Mapa'), findsOneWidget);
+      expect(find.byType(NavigationBar), findsOneWidget);
+      expect(find.byType(NavigationDestination), findsNWidgets(3));
       expect(find.text('O aplikaciji'), findsOneWidget);
+    });
+
+    testWidgets(
+      'switching Material destinations keeps the map and stack state',
+      (tester) async {
+        await tester.pumpWidget(buildSubject());
+        await tester.pump();
+        final stack = tester.element(find.byType(IndexedStack).first);
+        final controller = MapScreen.testMapController;
+        for (final (label, index) in [
+          ('Mapa', 1),
+          ('O aplikaciji', 2),
+          ('Pregled', 0),
+        ]) {
+          await tester.tap(
+            find.descendant(
+              of: find.byType(NavigationBar),
+              matching: find.text(label),
+            ),
+          );
+          await tester.pump(const Duration(milliseconds: 400));
+          expect(
+            tester
+                .widget<NavigationBar>(find.byType(NavigationBar))
+                .selectedIndex,
+            index,
+          );
+          expect(tester.element(find.byType(IndexedStack).first), same(stack));
+          expect(MapScreen.testMapController, same(controller));
+        }
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets('Material navigation fits a narrow screen with large text', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(320, 700);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+          child: buildSubject(),
+        ),
+      );
+      await tester.pump();
+      expect(find.byType(NavigationBar), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('about remains accessible when dashboard data fails', (
@@ -52,7 +106,7 @@ void main() {
             repositoryProvider.overrideWithValue(_FailingRepo()),
             sharedPreferencesProvider.overrideWithValue(_prefs),
           ],
-          child: const MaterialApp(home: MainScaffold()),
+          child: MaterialApp(theme: AppTheme.dark, home: const MainScaffold()),
         ),
       );
       await tester.pumpAndSettle();
@@ -69,6 +123,10 @@ void main() {
       await tester.tap(find.text('O aplikaciji'));
       await tester.pump();
 
+      expect(
+        tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+        2,
+      );
       // The about screen should show the app name
       expect(find.text('Saobracajke'), findsOneWidget);
     });

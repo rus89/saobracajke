@@ -28,7 +28,6 @@ class AppTheme {
   static const Color semanticInjuries = Color(0xFFF97316);
   static const Color semanticMaterialDamage = Color(0xFF3B82F6);
 
-
   /// Dark theme (Deep Emerald) applied to the entire app.
   static ThemeData get dark {
     const colorScheme = ColorScheme.dark(
@@ -70,9 +69,7 @@ class AppTheme {
         surfaceTintColor: Colors.transparent,
         titleTextStyle: textTheme.titleMedium,
         iconTheme: const IconThemeData(color: textPrimary),
-        shape: const Border(
-          bottom: BorderSide(color: outline, width: 1),
-        ),
+        shape: const Border(bottom: BorderSide(color: outline, width: 1)),
       ),
       iconButtonTheme: IconButtonThemeData(
         style: IconButton.styleFrom(
@@ -142,16 +139,27 @@ class AppTheme {
         margin: EdgeInsets.zero,
         clipBehavior: Clip.antiAlias,
       ),
-      bottomNavigationBarTheme: BottomNavigationBarThemeData(
-        type: BottomNavigationBarType.fixed,
+      navigationBarTheme: NavigationBarThemeData(
         backgroundColor: surface,
-        selectedItemColor: primary,
-        unselectedItemColor: textSecondary,
-        selectedLabelStyle: textTheme.labelSmall?.copyWith(
-          color: primary,
-          fontWeight: FontWeight.w700,
+        surfaceTintColor: Colors.transparent,
+        indicatorColor: primary.withValues(alpha: 0.12),
+        iconTheme: WidgetStateProperty.resolveWith(
+          (states) => IconThemeData(
+            color: states.contains(WidgetState.selected)
+                ? primary
+                : textSecondary,
+          ),
         ),
-        unselectedLabelStyle: textTheme.labelSmall,
+        labelTextStyle: WidgetStateProperty.resolveWith(
+          (states) => textTheme.bodySmall?.copyWith(
+            color: states.contains(WidgetState.selected)
+                ? primary
+                : textSecondary,
+            fontWeight: states.contains(WidgetState.selected)
+                ? FontWeight.w700
+                : FontWeight.w600,
+          ),
+        ),
         elevation: 0,
       ),
       floatingActionButtonTheme: const FloatingActionButtonThemeData(
@@ -178,9 +186,7 @@ class AppTheme {
         thickness: 1,
         space: 1,
       ),
-      progressIndicatorTheme: const ProgressIndicatorThemeData(
-        color: primary,
-      ),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(color: primary),
     );
   }
 
@@ -275,6 +281,4 @@ class AppTheme {
       ),
     );
   }
-
-
 }

@@ -58,8 +58,14 @@ Test layout: `test/` mirrors `lib/` (unit/widget tests); `integration_test/app_t
 
 ## ASO tasks
 
+For Google Play title or short-description changes, read
+[the store listing workflow](docs/play_store.md#store-listing-play-console)
+before editing. Record the app commit for `aso check --base REF`. Run the
+documented local check before marking a draft ready. For a worktree, pass
+`--app-dir /absolute/path/to/app-worktree` to both checker commands.
 Version the approved Serbian title and short description in `aso/sr.json`.
-Follow the shared `aso check` and `aso verify-live` completion gates in
-[the store listing workflow](docs/play_store.md#store-listing-play-console).
+Publish only when the task requests publication. Run `aso verify-live` after
+publication and require every requested field to match before marking the
+publishing task complete. Follow up on pending review or unavailable results.
 Record a dated Play Console baseline before publishing and evaluate download
 outcomes after the agreed observation period.

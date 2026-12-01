@@ -265,3 +265,19 @@ AAB built by Milan at 12:32 and submitted for review the same day.
 - Map marker and location chooser dates use the same Serbian formatter as
   accident details. Map severity labels and monthly chart legends normalize
   source keys through AccidentTypes.displayLabel before presenting them.
+
+### 2026-12-01 — Introduction and screen guidance
+
+- Successful database bootstrap opens a four-card introduction until Skip or
+  Finish is persisted. Database failure retains the existing retry/About path.
+- About can replay the guide and restore inline tips. Replay uses a route above
+  the existing shell so selected tab, map controller, scroll, and filter state
+  survive. It clears only dismissed-tip preferences.
+- Overview and map/list have separate dismissible tips and persistent help
+  buttons. Details distinguish accident counts from person counts, partial
+  coverage, historical data, offline results, and online basemap tiles.
+- Dismissals merge the current preferences cache before writing and reread it
+  afterward; the concurrent-topic regression covers avoiding lost dismissals.
+- The existing Riverpod/preferences stack is sufficient; no package, hook, or
+  additional harness bundle is needed. Local Flutter analysis is clean and
+  the full unit/widget suite passes. Device integration is reviewed separately.

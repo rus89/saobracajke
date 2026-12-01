@@ -34,6 +34,61 @@ void main() {
       );
     }
 
+    testWidgets(
+      'About replays guide and restores tips without replacing tab state',
+      (tester) async {
+        await _prefs.setBool('onboarding_complete', true);
+        await _prefs.setStringList('dismissed_guidance', ['overview', 'map']);
+        await _prefs.setInt('dashboard_selected_year', 2025);
+        await tester.pumpWidget(buildSubject());
+        await tester.pump();
+        final stack = tester.element(find.byType(IndexedStack).first);
+        final controller = MapScreen.testMapController;
+        await tester.tap(find.text('O aplikaciji'));
+        await tester.pump(const Duration(milliseconds: 400));
+        final replay = find.text('Ponovo prikaži uvod i savete');
+        await tester.ensureVisible(replay);
+        await tester.tap(replay);
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(find.text('Dobrodošli u Saobracajke'), findsOneWidget);
+        await tester.tap(find.text('Preskoči'));
+        for (var frame = 0; frame < 10; frame++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        expect(tester.element(find.byType(IndexedStack).first), same(stack));
+        expect(MapScreen.testMapController, same(controller));
+        expect(
+          tester
+              .widget<NavigationBar>(find.byType(NavigationBar))
+              .selectedIndex,
+          2,
+        );
+        expect(_prefs.getBool('onboarding_complete'), true);
+        expect(_prefs.getStringList('dismissed_guidance'), isNull);
+        expect(_prefs.getInt('dashboard_selected_year'), 2025);
+        await tester.tap(find.text('Mapa'));
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.pump();
+        expect(
+          tester
+              .widget<NavigationBar>(find.byType(NavigationBar))
+              .selectedIndex,
+          1,
+        );
+        expect(find.text('Grupe, lokacije i lista'), findsOneWidget);
+        await tester.tap(find.byTooltip('Sakrij savet'));
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.tap(find.byTooltip('Pomoć za mapu i listu'));
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(
+          find.textContaining('podloga mape zahteva internet'),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
+
     testWidgets('shows three bottom navigation tabs', (
       WidgetTester tester,
     ) async {

@@ -11,6 +11,7 @@ import 'package:saobracajke/presentation/logic/dashboard_provider.dart';
 import 'package:saobracajke/presentation/ui/widgets/dashboard/section_one_header.dart';
 import 'package:saobracajke/presentation/ui/widgets/dashboard/section_three_charts.dart';
 import 'package:saobracajke/presentation/ui/widgets/dashboard/section_two_charts.dart';
+import 'package:saobracajke/presentation/ui/widgets/screen_guidance.dart';
 import 'package:saobracajke/presentation/ui/widgets/section_header.dart';
 import 'package:saobracajke/presentation/ui/widgets/year_department_filter.dart';
 
@@ -39,6 +40,7 @@ class HomeScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: kToolbarHeight + extraToolbarHeight,
+        actions: const [GuidanceButton(topic: GuidanceTopic.overview)],
         title: asyncState.maybeWhen(
           data: (state) {
             final theme = Theme.of(context);
@@ -113,6 +115,7 @@ class HomeScreen extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+                          const ScreenGuidance(topic: GuidanceTopic.overview),
                           Padding(
                             padding: const EdgeInsets.fromLTRB(
                               AppSpacing.lg,

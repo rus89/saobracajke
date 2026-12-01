@@ -3,9 +3,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:saobracajke/presentation/logic/dashboard_provider.dart';
+import 'package:saobracajke/presentation/logic/onboarding_provider.dart';
 import 'package:saobracajke/presentation/ui/screens/about_screen.dart';
 import 'package:saobracajke/presentation/ui/screens/home_screen.dart';
 import 'package:saobracajke/presentation/ui/screens/map_screen.dart';
+import 'package:saobracajke/presentation/ui/screens/onboarding_screen.dart';
 
 //-------------------------------------------------------------------------------
 class MainScaffold extends ConsumerStatefulWidget {
@@ -17,6 +19,27 @@ class MainScaffold extends ConsumerStatefulWidget {
 
 class _MainScaffoldState extends ConsumerState<MainScaffold> {
   int _currentIndex = 0;
+
+  Future<void> _replayGuide() async {
+    try {
+      await ref.read(onboardingProvider.notifier).resetTips();
+      if (!mounted) return;
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (context) =>
+              OnboardingScreen(onComplete: () => Navigator.pop(context)),
+        ),
+      );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Vodič nije moguće otvoriti. Pokušajte ponovo.'),
+          ),
+        );
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +57,7 @@ class _MainScaffoldState extends ConsumerState<MainScaffold> {
           children: [
             const HomeScreen(),
             MapScreen(showBasemap: _currentIndex == 1),
-            AboutScreen(datasetInfo: datasetInfo),
+            AboutScreen(datasetInfo: datasetInfo, onReplayGuide: _replayGuide),
           ],
         ),
       ),

@@ -57,7 +57,9 @@ SnackBar buildCopyableSnackBar(String target) {
 }
 
 class AboutScreen extends StatefulWidget {
-  const AboutScreen({super.key, this.datasetInfo});
+  const AboutScreen({super.key, this.datasetInfo, this.onReplayGuide});
+
+  final VoidCallback? onReplayGuide;
 
   /// Coverage metadata of the bundled dataset; omitted when unavailable.
   final DatasetInfo? datasetInfo;
@@ -147,6 +149,12 @@ class _AboutScreenState extends State<AboutScreen> {
                 icon: const Icon(Icons.open_in_new),
                 label: const Text('Sve aplikacije'),
               ),
+              if (widget.onReplayGuide != null)
+                TextButton.icon(
+                  onPressed: widget.onReplayGuide,
+                  icon: const Icon(Icons.help_outline),
+                  label: const Text('Ponovo prikaži uvod i savete'),
+                ),
               const SizedBox(height: AppSpacing.lg),
               _InfoCard(
                 theme: theme,

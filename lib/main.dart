@@ -9,6 +9,7 @@ import 'package:saobracajke/core/services/database_service.dart';
 import 'package:saobracajke/core/theme/app_theme.dart';
 import 'package:saobracajke/presentation/ui/main_scaffold.dart';
 import 'package:saobracajke/presentation/ui/screens/about_screen.dart';
+import 'package:saobracajke/presentation/ui/screens/onboarding_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() async {
@@ -64,7 +65,9 @@ class _SplashScreenState extends State<SplashScreen> {
       if (!mounted) return;
       unawaited(
         Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const MainScaffold()),
+          MaterialPageRoute(
+            builder: (_) => const OnboardingGate(child: MainScaffold()),
+          ),
         ),
       );
     } catch (e) {

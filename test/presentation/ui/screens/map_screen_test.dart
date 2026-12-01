@@ -21,7 +21,9 @@ late SharedPreferences _prefs;
 
 void main() {
   setUp(() async {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({
+      'dismissed_guidance': ['map'],
+    });
     _prefs = await SharedPreferences.getInstance();
   });
 

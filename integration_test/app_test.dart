@@ -14,6 +14,48 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
+  setUp(() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('onboarding_complete', true);
+    await prefs.setStringList('dismissed_guidance', ['overview', 'map']);
+  });
+
+  testWidgets('first launch, skip, restart, and replay preserve filters', (
+    tester,
+  ) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('onboarding_complete');
+    await prefs.remove('dismissed_guidance');
+    await prefs.setInt('dashboard_selected_year', 2025);
+    app.main();
+    await _waitFor(tester, find.text('Dobrodošli u Saobracajke'));
+    expect(find.byType(NavigationBar), findsNothing);
+    await tester.tap(find.text('Preskoči'));
+    await _waitFor(tester, find.byType(NavigationBar));
+    await _waitFor(tester, find.byTooltip('Sakrij savet'));
+    await tester.tap(find.byTooltip('Sakrij savet'));
+    await tester.pump();
+    expect(prefs.getStringList('dismissed_guidance'), contains('overview'));
+    await tester.pumpWidget(const SizedBox.shrink());
+    app.main();
+    await _waitFor(tester, find.byType(NavigationBar));
+    expect(find.text('Dobrodošli u Saobracajke'), findsNothing);
+    await tester.tap(find.text('O aplikaciji'));
+    await _waitFor(tester, find.text('Ponovo prikaži uvod i savete'));
+    await tester.ensureVisible(find.text('Ponovo prikaži uvod i savete'));
+    await tester.tap(find.text('Ponovo prikaži uvod i savete'));
+    await _waitFor(tester, find.text('Dobrodošli u Saobracajke'));
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(find.text('Dalje'));
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+    await tester.tap(find.text('Počni'));
+    await _waitFor(tester, find.byType(NavigationBar));
+    expect(prefs.getBool('onboarding_complete'), true);
+    expect(prefs.getInt('dashboard_selected_year'), 2025);
+    expect(prefs.getStringList('dismissed_guidance'), isNull);
+  });
+
   // ---------------------------------------------------------------------------
   // Flow 1: App launch and splash screen
   // ---------------------------------------------------------------------------

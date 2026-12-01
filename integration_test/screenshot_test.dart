@@ -28,9 +28,11 @@ void main() {
 
   testWidgets('capture Play Store screenshots', (tester) async {
     // 1. Clear SharedPreferences so the dashboard starts with default filter state.
-    //    The app has no onboarding — DB is bundled and bootstrapped on first launch.
+    //    Guidance is marked as seen so screenshots show the application content.
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
+    await prefs.setBool('onboarding_complete', true);
+    await prefs.setStringList('dismissed_guidance', ['overview', 'map']);
 
     // 2. Launch the real app. Do NOT await — app.main() calls runApp() which
     //    never returns; awaiting hangs the test forever.

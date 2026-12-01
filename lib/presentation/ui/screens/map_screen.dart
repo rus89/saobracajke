@@ -20,6 +20,7 @@ import 'package:saobracajke/presentation/ui/widgets/map/accident_detail_sheet.da
 import 'package:saobracajke/presentation/ui/widgets/map/accident_results_list.dart';
 import 'package:saobracajke/presentation/ui/widgets/map/glassy_fab.dart';
 import 'package:saobracajke/presentation/ui/widgets/map/map_legend.dart';
+import 'package:saobracajke/presentation/ui/widgets/screen_guidance.dart';
 import 'package:saobracajke/presentation/ui/widgets/year_department_filter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -174,6 +175,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
       appBar: AppBar(
         title: Text(_showResults ? 'Lista nezgoda' : 'Mapa Nesreća'),
         actions: [
+          const GuidanceButton(topic: GuidanceTopic.map),
           Tooltip(
             message: _showResults ? 'Prikaži mapu' : 'Prikaži listu nezgoda',
             child: TextButton.icon(
@@ -196,6 +198,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    const ScreenGuidance(topic: GuidanceTopic.map),
                     YearDepartmentFilter(
                       selectedYear: filters?.selectedYear,
                       availableYears: filters?.availableYears ?? const [],

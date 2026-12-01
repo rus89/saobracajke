@@ -1,5 +1,5 @@
 // ABOUTME: Informational screen: app title, data source, disclaimer, and rate/feedback/privacy actions.
-// ABOUTME: Hero card with accent stripe, two info cards, and three action tiles — dark-theme styled.
+// ABOUTME: Centers the app identity above information, external actions, and guide replay.
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -144,42 +144,70 @@ class _AboutScreenState extends State<AboutScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _Hero(theme: theme, version: _versionLabel),
-              TextButton.icon(
-                onPressed: () => _openExternalUrl(context, portfolioUrl),
-                icon: const Icon(Icons.open_in_new),
-                label: const Text('Sve aplikacije'),
-              ),
-              if (widget.onReplayGuide != null)
-                TextButton.icon(
-                  onPressed: widget.onReplayGuide,
-                  icon: const Icon(Icons.help_outline),
-                  label: const Text('Ponovo prikaži uvod i savete'),
-                ),
               const SizedBox(height: AppSpacing.lg),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final cards = [
+                    _InfoCard(
+                      theme: theme,
+                      icon: Icons.info_outline,
+                      title: 'O aplikaciji',
+                      body:
+                          'Ova aplikacija prikazuje otvorene podatke o saobraćajnim nezgodama u Srbiji, preuzete sa portala data.gov.rs. Cilj aplikacije je obrazovni — da omogući svim zainteresovanim građanima lak pristup ovim podacima.',
+                    ),
+                    _InfoCard(
+                      theme: theme,
+                      icon: Icons.gavel,
+                      title: 'Napomena o nezavisnosti',
+                      body:
+                          'Aplikaciju razvija nezavisan izdavač Serbia Open Data i autor nije povezan ni sa jednim državnim organom, institucijom ili organizacijom. Podaci potiču sa portala data.gov.rs i koriste se isključivo u informativne i edukativne svrhe. Prikazuju se u viđenom stanju, nisu za zvaničnu upotrebu i mogu biti nepotpuni ili zastareli.',
+                    ),
+                  ];
+                  if (constraints.maxWidth >= 992) {
+                    return IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(child: cards[0]),
+                          const SizedBox(width: AppSpacing.md),
+                          Expanded(child: cards[1]),
+                        ],
+                      ),
+                    );
+                  }
+                  return Column(
+                    children: [
+                      cards[0],
+                      const SizedBox(height: AppSpacing.md),
+                      cards[1],
+                    ],
+                  );
+                },
+              ),
+              const SizedBox(height: AppSpacing.md),
               _InfoCard(
                 theme: theme,
-                icon: Icons.storage_outlined,
-                iconColor: AppTheme.semanticMaterialDamage,
+                icon: Icons.open_in_new,
                 title: 'Izvor podataka',
                 body: buildDataSourceBody(widget.datasetInfo),
                 actionLabel: 'Otvori izvor',
                 onAction: () => _openExternalUrl(context, _datasetUrl),
               ),
-              const SizedBox(height: AppSpacing.md),
-              _InfoCard(
+              const SizedBox(height: AppSpacing.xxl),
+              _ActionCard(
                 theme: theme,
-                icon: Icons.warning_amber_outlined,
-                iconColor: AppTheme.semanticInjuries,
-                title: 'Napomena',
-                body:
-                    'Ova aplikacija je razvijena u edukativne svrhe. Autor nije povezan ni sa jednim državnim organom niti institucijom. Podaci se prikazuju u viđenom stanju, nisu za zvaničnu upotrebu i mogu biti nepotpuni ili zastareli.',
+                icon: Icons.apps,
+                title: 'Sve aplikacije',
+                subtitle: 'Serbia Open Data — sajt izdavača',
+                semanticsLabel:
+                    'Otvori sve aplikacije izdavača Serbia Open Data',
+                onTap: () => _openExternalUrl(context, portfolioUrl),
               ),
               if (shouldShowRateTile()) ...[
                 const SizedBox(height: AppSpacing.md),
                 _ActionCard(
                   theme: theme,
                   icon: Icons.star_rate,
-                  iconColor: AppTheme.primary,
                   title: 'Oceni aplikaciju',
                   subtitle: 'Otvori Google Play prodavnicu',
                   semanticsLabel: 'Oceni aplikaciju u Google Play prodavnici',
@@ -190,9 +218,8 @@ class _AboutScreenState extends State<AboutScreen> {
               _ActionCard(
                 theme: theme,
                 icon: Icons.mail_outline,
-                iconColor: AppTheme.primary,
                 title: 'Pošalji povratnu informaciju',
-                subtitle: 'Pošaljite poruku autoru',
+                subtitle: _feedbackEmail,
                 semanticsLabel: 'Pošalji povratnu informaciju autoru',
                 onTap: () => _openFeedback(context),
               ),
@@ -200,12 +227,19 @@ class _AboutScreenState extends State<AboutScreen> {
               _ActionCard(
                 theme: theme,
                 icon: Icons.privacy_tip_outlined,
-                iconColor: AppTheme.primary,
                 title: 'Politika privatnosti',
-                subtitle: 'Otvori u pretraživaču',
+                subtitle: 'Otvori u pregledaču',
                 semanticsLabel: 'Otvori politiku privatnosti u pretraživaču',
                 onTap: () => _openExternalUrl(context, privacyPolicyUrl),
               ),
+              if (widget.onReplayGuide != null) ...[
+                const SizedBox(height: AppSpacing.xxl),
+                TextButton.icon(
+                  onPressed: widget.onReplayGuide,
+                  icon: const Icon(Icons.help_outline),
+                  label: const Text('Ponovo prikaži uvod i savete'),
+                ),
+              ],
             ],
           ),
         ),
@@ -229,7 +263,6 @@ class _ActionCard extends StatelessWidget {
   const _ActionCard({
     required this.theme,
     required this.icon,
-    required this.iconColor,
     required this.title,
     required this.subtitle,
     required this.semanticsLabel,
@@ -238,7 +271,6 @@ class _ActionCard extends StatelessWidget {
 
   final ThemeData theme;
   final IconData icon;
-  final Color iconColor;
   final String title;
   final String subtitle;
   final String semanticsLabel;
@@ -254,7 +286,13 @@ class _ActionCard extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: AppTheme.surface,
-          border: Border.all(color: AppTheme.outline),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x0F000000),
+              blurRadius: 8,
+              offset: Offset(0, 2),
+            ),
+          ],
           borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
         ),
         child: Material(
@@ -270,29 +308,19 @@ class _ActionCard extends StatelessWidget {
                 padding: const EdgeInsets.all(AppSpacing.lg),
                 child: Row(
                   children: [
-                    Container(
-                      width: 26,
-                      height: 26,
-                      decoration: BoxDecoration(
-                        color: iconColor.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(
-                          AppSpacing.radiusSm,
-                        ),
-                      ),
-                      child: Icon(icon, size: 16, color: iconColor),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
+                    Icon(icon, size: 28, color: theme.colorScheme.primary),
+                    const SizedBox(width: AppSpacing.md),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(title, style: theme.textTheme.titleSmall),
+                          Text(title, style: theme.textTheme.titleMedium),
                           const SizedBox(height: 2),
                           Text(subtitle, style: theme.textTheme.bodySmall),
                         ],
                       ),
                     ),
-                    Icon(Icons.chevron_right, color: AppTheme.textSecondary),
+                    Icon(Icons.chevron_right, color: theme.colorScheme.primary),
                   ],
                 ),
               ),
@@ -312,82 +340,35 @@ class _Hero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppTheme.surface,
-        border: Border.all(color: AppTheme.outline),
-        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-      ),
-      clipBehavior: Clip.antiAlias,
+    return Center(
       child: Column(
         children: [
-          Container(
-            height: 3,
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                colors: [AppTheme.primary, AppTheme.primaryDark],
+          Image.asset('assets/icon/icon.png', width: 80, height: 80),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            'Saobracajke',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.headlineSmall?.copyWith(
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          const Text('Serbia Open Data', textAlign: TextAlign.center),
+          const SizedBox(height: AppSpacing.xs),
+          const Text(
+            'Saobraćajne nezgode u Srbiji',
+            textAlign: TextAlign.center,
+          ),
+          if (version != null) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              version!,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(AppSpacing.xl),
-            child: Row(
-              children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: AppTheme.primary.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                  ),
-                  child: const Icon(
-                    Icons.directions_car,
-                    color: AppTheme.primary,
-                    size: 24,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Saobracajke',
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Serbia Open Data',
-                        style: theme.textTheme.bodySmall,
-                      ),
-                    ],
-                  ),
-                ),
-                if (version != null)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.sm,
-                      vertical: AppSpacing.xs,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppTheme.primary.withValues(alpha: 0.12),
-                      border: Border.all(color: AppTheme.primary),
-                      borderRadius: BorderRadius.circular(
-                        AppSpacing.radiusPill,
-                      ),
-                    ),
-                    child: Text(
-                      version!,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: AppTheme.primary,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
+          ],
         ],
       ),
     );
@@ -398,7 +379,6 @@ class _InfoCard extends StatelessWidget {
   const _InfoCard({
     required this.theme,
     required this.icon,
-    required this.iconColor,
     required this.title,
     required this.body,
     this.actionLabel,
@@ -407,7 +387,6 @@ class _InfoCard extends StatelessWidget {
 
   final ThemeData theme;
   final IconData icon;
-  final Color iconColor;
   final String title;
   final String body;
   final String? actionLabel;
@@ -419,36 +398,34 @@ class _InfoCard extends StatelessWidget {
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
         color: AppTheme.surface,
-        border: Border.all(color: AppTheme.outline),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0F000000),
+            blurRadius: 8,
+            offset: Offset(0, 2),
+          ),
+        ],
         borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
       ),
-      child: Column(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                width: 26,
-                height: 26,
-                decoration: BoxDecoration(
-                  color: iconColor.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-                ),
-                child: Icon(icon, size: 16, color: iconColor),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(child: Text(title, style: theme.textTheme.titleSmall)),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.only(left: 34, top: AppSpacing.sm),
-            child: Text(body, style: theme.textTheme.bodySmall),
-          ),
-          if (actionLabel != null && onAction != null)
-            Padding(
-              padding: const EdgeInsets.only(left: 26),
-              child: TextButton(onPressed: onAction, child: Text(actionLabel!)),
+          Icon(icon, size: 28, color: theme.colorScheme.primary),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: theme.textTheme.titleMedium),
+                const SizedBox(height: AppSpacing.xs),
+                Text(body, style: theme.textTheme.bodyMedium),
+                if (actionLabel != null && onAction != null) ...[
+                  const SizedBox(height: AppSpacing.xs),
+                  TextButton(onPressed: onAction, child: Text(actionLabel!)),
+                ],
+              ],
             ),
+          ),
         ],
       ),
     );

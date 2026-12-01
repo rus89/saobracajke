@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:saobracajke/core/theme/app_theme.dart';
 import 'package:saobracajke/domain/models/dataset_info.dart';
 import 'package:saobracajke/presentation/ui/screens/about_screen.dart';
 
@@ -63,6 +64,110 @@ void main() {
       return const MaterialApp(home: AboutScreen());
     }
 
+    testWidgets('centers the app logo and identity above information cards', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(theme: AppTheme.dark, home: const AboutScreen()),
+      );
+      await tester.pumpAndSettle();
+      final logo = find.byType(Image);
+      expect(logo, findsOneWidget);
+      expect(
+        tester.widget<Image>(logo).image,
+        isA<AssetImage>().having(
+          (image) => image.assetName,
+          'asset',
+          'assets/icon/icon.png',
+        ),
+      );
+      expect(tester.getSize(logo), const Size(80, 80));
+      for (final label in [
+        'Saobracajke',
+        'Serbia Open Data',
+        'Saobraćajne nezgode u Srbiji',
+        'v1.1.1+4',
+      ]) {
+        expect(
+          tester.getCenter(find.text(label)).dx,
+          closeTo(tester.getCenter(logo).dx, 1),
+        );
+      }
+      expect(find.text('Napomena o nezavisnosti'), findsOneWidget);
+      expect(find.byIcon(Icons.info_outline), findsOneWidget);
+      expect(find.byIcon(Icons.gavel), findsOneWidget);
+      expect(tester.widget<Icon>(find.byIcon(Icons.gavel)).size, 28);
+    });
+
+    for (final width in [320.0, 1024.0]) {
+      testWidgets(
+        'keeps About content readable at width $width and double text',
+        (tester) async {
+          tester.view.devicePixelRatio = 1;
+          tester.view.physicalSize = Size(width, 900);
+          addTearDown(tester.view.resetPhysicalSize);
+          addTearDown(tester.view.resetDevicePixelRatio);
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: AppTheme.dark,
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(
+                  context,
+                ).copyWith(textScaler: TextScaler.linear(2)),
+                child: child!,
+              ),
+              home: AboutScreen(onReplayGuide: () {}),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          final about = find.text('O aplikaciji').first;
+          final independence = find.text('Napomena o nezavisnosti');
+          if (width >= 1024) {
+            expect(
+              tester.getTopLeft(about).dy,
+              tester.getTopLeft(independence).dy,
+            );
+            expect(
+              tester.getTopLeft(about).dx,
+              lessThan(tester.getTopLeft(independence).dx),
+            );
+          } else {
+            expect(
+              tester.getTopLeft(about).dy,
+              lessThan(tester.getTopLeft(independence).dy),
+            );
+          }
+          await tester.ensureVisible(find.text('Ponovo prikaži uvod i savete'));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
+
+    testWidgets('orders common cards before the guide replay', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(home: AboutScreen(onReplayGuide: () {})),
+      );
+      await tester.pumpAndSettle();
+      final labels = [
+        'O aplikaciji',
+        'Napomena o nezavisnosti',
+        'Izvor podataka',
+        'Sve aplikacije',
+        'Oceni aplikaciju',
+        'Pošalji povratnu informaciju',
+        'Politika privatnosti',
+        'Ponovo prikaži uvod i savete',
+      ];
+      final positions = labels
+          .map((label) => tester.getTopLeft(find.text(label).first).dy)
+          .toList();
+      for (var i = 1; i < positions.length; i++) {
+        expect(positions[i], greaterThan(positions[i - 1]));
+      }
+    });
+
     testWidgets('displays app name', (WidgetTester tester) async {
       await tester.pumpWidget(buildSubject());
       await tester.pumpAndSettle();
@@ -95,6 +200,7 @@ void main() {
         );
         await tester.pumpWidget(buildSubject());
         await tester.pumpAndSettle();
+        await tester.ensureVisible(find.text('Sve aplikacije'));
         await tester.tap(find.text('Sve aplikacije'));
         await tester.pumpAndSettle();
         expect(openedUrl, 'https://rus89.github.io/serbia-open-data-website/');
@@ -141,7 +247,13 @@ void main() {
       await tester.pumpWidget(buildSubject());
       await tester.pumpAndSettle();
 
-      expect(find.text('O aplikaciji'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.text('O aplikaciji'),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('renders all three action tiles on non-web', (

@@ -288,3 +288,17 @@ AAB built by Milan at 12:32 and submitted for review the same day.
   their titles stayed outside the scrolling content. AlertDialog now scrolls
   title and content together while keeping Close reachable. Regressions open
   and close each actual dark-theme topic at those dimensions.
+
+### 2026-12-01 — About presentation parity
+
+- About centers the bundled 80px app icon, Saobracajke identity, publisher,
+  traffic subtitle, and optional version. Its three information cards and
+  four external action cards follow GeoAgro's headings, order, 28px icons,
+  and typography while retaining the dark emerald palette.
+- At 1024 logical pixels, the introduction and independence cards share a row.
+  Source coverage dates and limitations remain visible; external links retain
+  their copyable fallbacks. Guide replay follows the common cards and preserves
+  the existing shell through its existing callback.
+- Regression checks cover centered asset identity, card order, 320/1024 widths
+  at double text size, support fallback, and shell-preserving guide replay.
+  Existing Flutter checks and harness suffice; no dependency or hook added.

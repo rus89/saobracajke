@@ -49,7 +49,13 @@ void main() {
       canOpenMail = false;
       await tester.tap(find.text('Pošalji povratnu informaciju'));
       await tester.pumpAndSettle();
-      expect(find.text('serbiaopendataapps@gmail.com'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(SnackBar),
+          matching: find.text('serbiaopendataapps@gmail.com'),
+        ),
+        findsOneWidget,
+      );
       expect(find.text('Kopiraj'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },

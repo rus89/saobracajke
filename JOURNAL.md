@@ -346,3 +346,22 @@ AAB built by Milan at 12:32 and submitted for review the same day.
   320dp/double-text regression covers label collision after the type changes.
 - The existing Flutter checks and harness suffice; no package, hook, MCP
   server, or reference bundle is needed for this presentation scope.
+
+### 2026-12-01 — Approved app icon
+
+- Approved navy/emerald road icon is retained in `assets/icon/icon.svg`, with
+  its 1024px PNG used by About and platform icon generation. Play metadata
+  includes the approved 512px image in `fastlane/metadata/android/sr/images`.
+- Adaptive foreground and monochrome sources use a 150-unit viewBox around
+  the 100-unit artwork. This maps the artwork canvas to 72dp within Android's
+  108dp layer; the symbol occupies about two thirds of the masked viewport.
+  The launcher generator uses zero additional inset and navy background.
+- `rsvg-convert assets/icon/foreground.svg -o assets/icon/foreground.png` and
+  the equivalent monochrome command render the transparent source layers;
+  `dart run flutter_launcher_icons` regenerates Android, iOS, web, Windows,
+  and macOS icons from the configured PNGs.
+- Launcher generator 0.14.4 also replaces the iOS boolean
+  `ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS` with AppIcon;
+  preserve its YES value when reviewing generated output.
+- Existing Flutter checks and harness suffice for this asset-only change;
+  no dependency, hook, or additional bundle is needed.

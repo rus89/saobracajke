@@ -84,3 +84,25 @@ For title or short-description work, follow the [store listing workflow](docs/pl
 ```
 
 Use the recorded commit for `REF` and the requested fields for `--fields`. A draft is ready once the check passes and the exact copy diff has been reviewed. Publish only when requested. Record the dated Play Console baseline before publication and verify the requested fields on the public Serbian storefront afterwards. Pending review or unavailable readback leaves publication unverified. For growth claims, compare Serbian listing visitors and first-time installs over the agreed window.
+
+## Government source disclosures
+
+`assets/government_sources.json` is the single source for the exact Serbian
+independence disclaimer and official source labels/links shown in About.
+Register the asset in `pubspec.yaml` and keep `aso/sr-full-description.txt` aligned:
+the exact sentence must appear in the first paragraph and each source URL must
+occupy its own line. Keep publishers identifiable and preserve dataset/resource
+links. Run `flutter test --no-pub test/government_disclosure_test.dart` to exercise
+the reachable About screen and its link action; the expected source is pinned in
+the test independently of the manifest.
+
+Android debug, profile and release prebuild checks validate these bundled files and the
+focused widget test locally, without source availability or Play network requests.
+Do not remove a government source without reviewing the data used by the app.
+Before Play submission, use the companion website checkout's `scripts/aso
+check-sources` against the actual app worktree. See the store listing workflow in
+`docs/play_store.md` for the command and public readback requirements.
+
+The Gradle task `checkGovernmentDisclosure` is attached to `preBuild` and always
+runs `test/android_listing_disclosure_test.dart` plus
+`test/government_disclosure_test.dart` for debug, profile and release builds.

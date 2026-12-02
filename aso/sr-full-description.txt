@@ -1,0 +1,8 @@
+Saobracajke prikazuje otvorene podatke o saobraćajnim nezgodama u Srbiji. Ova aplikacija ne predstavlja nijedan državni organ. Aplikaciju razvija nezavisan izdavač Serbia Open Data.
+
+Pregledajte mapu nezgoda, statistiku po opštinama i trendove kroz vreme. Pregled i mapa omogućavaju izbor godine i policijske uprave, a lista prikazuje detalje pojedinačnih nezgoda.
+
+Izvor podataka je Ministarstvo unutrašnjih poslova Republike Srbije (MUP), preko Portala otvorenih podataka data.gov.rs:
+https://data.gov.rs/sr/datasets/podatsi-o-saobratshajnim-nezgodama-po-politsijskim-upravama-i-opshtinama/
+
+Podaci su namenjeni informisanju i obrazovanju. Prikazuju se u viđenom stanju, mogu biti nepotpuni ili zastareli i nisu za zvaničnu upotrebu. Aplikacija sadrži lokalnu bazu podataka; za prikaz podloge mape potrebna je internet veza.

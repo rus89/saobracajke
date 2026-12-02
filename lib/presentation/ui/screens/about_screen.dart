@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:saobracajke/core/formatting/serbian_format.dart';
+import 'package:saobracajke/core/models/government_sources.dart';
 import 'package:saobracajke/core/theme/app_spacing.dart';
 import 'package:saobracajke/core/theme/app_theme.dart';
 import 'package:saobracajke/domain/models/dataset_info.dart';
@@ -69,8 +70,8 @@ class AboutScreen extends StatefulWidget {
 }
 
 class _AboutScreenState extends State<AboutScreen> {
-  static const String _datasetUrl =
-      'https://data.gov.rs/sr/datasets/podatsi-o-saobratshajnim-nezgodama-po-politsijskim-upravama-i-opshtinama/';
+  GovernmentSources? _governmentSources;
+  bool _sourceLoadFailed = false;
 
   PackageInfo? _packageInfo;
   String? _versionLabel;
@@ -79,6 +80,18 @@ class _AboutScreenState extends State<AboutScreen> {
   void initState() {
     super.initState();
     _loadVersion();
+    _loadGovernmentSources();
+  }
+
+  Future<void> _loadGovernmentSources() async {
+    try {
+      final sources = await GovernmentSources.load();
+      if (!mounted) return;
+      setState(() => _governmentSources = sources);
+    } on Exception catch (_) {
+      if (!mounted) return;
+      setState(() => _sourceLoadFailed = true);
+    }
   }
 
   Future<void> _loadVersion() async {
@@ -144,6 +157,17 @@ class _AboutScreenState extends State<AboutScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _Hero(theme: theme, version: _versionLabel),
+              if (_governmentSources != null) ...[
+                const SizedBox(height: AppSpacing.md),
+                Text(
+                  _governmentSources!.disclaimer,
+                  style: theme.textTheme.bodyLarge,
+                ),
+              ],
+              if (_governmentSources == null && !_sourceLoadFailed)
+                const LinearProgressIndicator(),
+              if (_sourceLoadFailed)
+                const Text('Nije moguće učitati napomenu o nezavisnosti.'),
               const SizedBox(height: AppSpacing.lg),
               LayoutBuilder(
                 builder: (context, constraints) {
@@ -189,9 +213,15 @@ class _AboutScreenState extends State<AboutScreen> {
                 theme: theme,
                 icon: Icons.open_in_new,
                 title: 'Izvor podataka',
-                body: buildDataSourceBody(widget.datasetInfo),
+                body:
+                    '${buildDataSourceBody(widget.datasetInfo)}${_governmentSources == null ? '' : '\n\n${_governmentSources!.sources.first.label}'}',
                 actionLabel: 'Otvori izvor',
-                onAction: () => _openExternalUrl(context, _datasetUrl),
+                onAction: _governmentSources == null
+                    ? null
+                    : () => _openExternalUrl(
+                        context,
+                        _governmentSources!.sources.first.url,
+                      ),
               ),
               const SizedBox(height: AppSpacing.xxl),
               _ActionCard(

@@ -373,3 +373,37 @@ The companion website repository provides shared draft and live-store checks.
 The app production lane skips listing metadata and screenshots, so bundle
 publication cannot establish that approved listing copy is publicly visible.
 Download outcomes need a dated Console baseline and a later seasonal comparison.
+
+
+## 2026-12-02 — Government source disclosure
+
+- About loads its exact independence disclaimer and official source action from
+  `assets/government_sources.json`; `aso/sr-full-description.txt` repeats the
+  disclaimer in the first paragraph and puts each official source URL on its own
+  line. Existing information and support/dataset resource destinations remain.
+- The reachable navigation regression pins expected copy and URL independently
+  of the manifest so deleting both the manifest source and listing source cannot
+  silently remove the disclosure.
+- Android debug/release validation runs locally; government availability checks
+  belong before Play submission via the companion `scripts/aso check-sources`.
+  Public full-description readback is required after an authorized publication.
+- Existing Flutter harness and hooks are sufficient; no dependency, hook, MCP
+  server or reference bundle was added. No Play publication was requested.
+- Traffic listing text is based on existing app/project copy, rather than
+  reconstructed live Play text (the web reader could not access the listing).
+  The MUP dataset page matches pipeline dataset `5ccbf4597de2722e5424fe97` and
+  documents its accident resources. This work does not claim a public match.
+- Verification: `flutter analyze --no-pub` is clean and `flutter test --no-pub`
+  passes 236 tests, including `test/government_disclosure_test.dart`. Live
+  `aso check-sources` passed on 2026-12-02. Listing publication is unverified.
+- About loads the tiny manifest without rootBundle Future caching. The existing
+  cold-start widget test disposes a screen while metadata/assets are pending;
+  uncached loading prevents that test zone from stranding later source actions.
+- The exact sentence sits directly below About’s identity header, before the
+  explanatory cards, so it is visible near the top of the phone layout.
+- Final Android debug rebuild passed `checkGovernmentDisclosure` and was
+  replace-installed on emulator-5558. Actual About shows the exact sentence
+  directly below the identity header, before explanatory cards; resumed activity
+  is `com.serbiaOpenData.saobracajke/.MainActivity`. App left running for review.
+  The emulator’s original physical size/density were restored after the brief
+  phone-layout check; the 393×852 widget regression also checks top visibility.

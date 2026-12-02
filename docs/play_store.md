@@ -58,7 +58,8 @@ Use `production_status` to follow the release through review and publication.
 
 ## Store listing (Play Console)
 
-The expected Serbian title and short description live in `aso/sr.json`. Keep
+The expected Serbian title and short description live in `aso/sr.json`; the full
+description lives in `aso/sr-full-description.txt`. Keep
 these fields aligned with the approved copy for the task. Use the shared checker
 from the companion `serbia-open-data-website` checkout. Replace `REF` with the
 app repository commit recorded before editing the listing.
@@ -99,3 +100,34 @@ The accident dataset is bundled in `assets/db/serbian_traffic.db.zip` and carrie
 
 - Run `flutter analyze` and `flutter test`.
 - Install and test a release build locally: `flutter run --release` or install the AAB on a device via internal testing.
+
+## Government data disclosure checks
+
+The full description draft is grounded in the app's existing About copy and
+implemented map/statistics features. The initial disclosure baseline is
+`fe25447ff4b62a96f142aad82191ba92229f347a`. The official MUP dataset information
+page is reviewed against the bundled data pipeline, rather than using the portal
+homepage. `assets/government_sources.json` supplies About's exact disclaimer and
+source action. The first listing paragraph includes the same disclaimer; source
+URLs appear on individual lines.
+
+Android prebuild validation (`checkGovernmentDisclosure`, attached to `preBuild`) runs locally for debug, profile and release and checks the
+bundled source manifest, listing, asset registration, and reachable About widget
+regression without querying government sites or Play. Before submitting to Play,
+run from the companion `serbia-open-data-website` checkout:
+
+```sh
+./scripts/aso check saobracajke --app-dir /path/to/app --locale sr --base REF --fields full_description
+./scripts/aso check-sources saobracajke --app-dir /path/to/app
+./scripts/aso verify-live saobracajke --app-dir /path/to/app --locale sr --country RS --fields full_description
+```
+
+Use the recorded pre-edit commit for `REF`; inspect the exact diff. The source
+check verifies current availability; separately verify that the page documents
+the data used by the app. Run it again before each Play submission. A future
+source or dataset change also requires reviewing About and the listing.
+
+This file is a local draft until publication is explicitly authorized. Source
+checks and a local Android build do not establish public Play compliance. After
+an authorized publication, a public full-description match from `verify-live`
+is required; pending review or unavailable readback leaves publication unverified.

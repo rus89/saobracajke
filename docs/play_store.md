@@ -7,6 +7,15 @@ Use this when preparing an app update for the Play Store.
 - Version is defined in `pubspec.yaml`: `version: 1.0.0+1` (versionName `1.0.0`, versionCode `1`). Bump before each store update (e.g. `1.0.1+2`).
 - Android reads versionCode and versionName from Flutter; no separate edit in `build.gradle.kts` is needed.
 
+Commit the version bump with the Serbian release notes at `fastlane/metadata/android/sr/changelogs/<versionCode>.txt`. From the project root, set `release_version` to the intended version and replace `HEAD` with the release commit if needed. The check reads both files from the same commit that receives the tag.
+
+```bash
+release_version=1.2.3+8
+release_commit=$(git rev-parse --verify 'HEAD^{commit}') &&
+  ruby scripts/check-release.rb "$release_version" "$release_commit" &&
+  git tag "v$release_version" "$release_commit"
+```
+
 ## Signing
 
 - `android/key.properties` contains `keyAlias` and `storeFile` (no passwords). File is gitignored.
@@ -47,11 +56,13 @@ bundle exec fastlane android production_status
 
 The shared `fastlane-publisher` Google Play service account uses app-level access and short-lived credentials. Keep the credential file in the local Cloud CLI profile.
 
-For the next release, bump the app version and add Serbian notes to `fastlane/metadata/android/sr/changelogs/<versionCode>.txt`. After the release checks pass, build, sign, and submit to Production:
+After the release checks pass and the intended release tag exists, check out that exact tagged commit. Use the Production lane with an explicit version to build, sign, and submit the update for a full rollout:
 
 ```bash
-bundle exec fastlane android production
+bundle exec fastlane android production version:1.2.3+8
 ```
+
+The lane requires `refs/tags/v1.2.3+8` to resolve to the current checkout, with the matching committed version and nonempty Serbian changelog. Tracked changes and nonignored untracked files stop the lane before building. Ignored signing configuration and build outputs are allowed. The lane records the starting commit and checks the tag, checkout, and clean source again after the build, before uploading to Play. If either verification fails, the lane stops.
 
 Use `production_status` to follow the release through review and publication.
 
@@ -104,6 +115,7 @@ The accident dataset is bundled in `assets/db/serbian_traffic.db.zip` and carrie
 ## Before uploading
 
 - Run `flutter analyze` and `flutter test`.
+- Check the release guards with `bash test/check-release-test.sh` and `bundle exec ruby test/production-lane-test.rb`. The Fastlane test uses temporary Git repositories and replaces signing and upload actions.
 - Install and test a release build locally: `flutter run --release` or install the AAB on a device via internal testing.
 
 ## Government data disclosure checks

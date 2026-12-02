@@ -407,3 +407,25 @@ Download outcomes need a dated Console baseline and a later seasonal comparison.
   is `com.serbiaOpenData.saobracajke/.MainActivity`. App left running for review.
   The emulator’s original physical size/density were restored after the brief
   phone-layout check; the 393×852 widget regression also checks top visibility.
+
+
+## 2026-12-02 — Android release provenance gate
+
+- Production publishing requires an explicit `version:` and an existing exact
+  `refs/tags/v<version>` at the current clean checkout. Version and nonempty
+  Serbian changelog are read from that commit before building; the tag, HEAD,
+  and source cleanliness are checked again before uploading against the pinned
+  starting commit. Ignored signing files and generated build outputs are allowed.
+- The release checklist and local release skill require committing version and
+  notes before verifying/tagging, then publishing from that tagged checkout.
+  Existing upload signing validation, Keychain wrapper, package, rollout status,
+  and metadata upload exclusions remain intact.
+- Regression tests use temporary Git repositories; the Fastlane runtime test
+  replaces signing and Play actions. Reuse the locked Alergeni gems with a
+  one-off `BUNDLE_PATH=../alergeni/vendor/bundle` when this clone has no bundle.
+- Existing Flutter and Ruby harnesses suffice; no dependency, hook, MCP server,
+  installer, or reference bundle was added. No release or Play call was made.
+- Verification: committed-snapshot shell regressions and the real locked
+  Fastlane runtime test pass; the latter also pins the app’s original upload
+  options. `flutter analyze --no-pub` is clean and `flutter test --no-pub` passes
+  237 tests. Emulator rebuild/relaunch is coordinated separately for this task.

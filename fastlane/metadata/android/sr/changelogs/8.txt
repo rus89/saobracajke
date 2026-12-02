@@ -1,0 +1,3 @@
+Mapa grupiše saobraćajne nezgode za izabranu godinu. Zumiranjem možete videti pojedinačne nezgode.
+Filteri i lista rezultata dostupni su i bez internet veze.
+Aplikacija ima novu ikonu, uvodni vodič i pomoć na ekranima. U odeljku „O aplikaciji” nalazi se zvanični izvor podataka.

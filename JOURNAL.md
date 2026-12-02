@@ -429,3 +429,13 @@ Download outcomes need a dated Console baseline and a later seasonal comparison.
   Fastlane runtime test pass; the latter also pins the app’s original upload
   options. `flutter analyze --no-pub` is clean and `flutter test --no-pub` passes
   237 tests. Emulator rebuild/relaunch is coordinated separately for this task.
+
+
+## 2026-12-02 — Top-5 repo integration and release automation
+
+- Flutter SDK pin moved to `.fvmrc`; both CI jobs read it via `flutter-version-file`.
+- `tool/compliance/` vendors the app-store-compliance guard (mjmirza/app-store-compliance @ d48a5e16); `tool/aso/` vendors facundoolano/aso (ece0625e, reference only).
+- Fastlane `production` lane now uploads the Serbian listing; new metadata-only `listing` lane. Both are gated on the companion `aso` checker via `ASO_TOOL` and regenerate supply metadata with `scripts/sync-play-metadata.sh`.
+- New `.github/workflows/release.yml` runs Flutter checks and the compliance guard on `v*` tags.
+- DSH project skills: `.dsh/skills/play-listing` and `.dsh/skills/release-production`.
+- Known guard finding: `FLUTTER-PRIVACY-MANIFEST-MISSING` (iOS-only) blocks release tags until an app-level PrivacyInfo.xcprivacy lands or the job is relaxed.
